@@ -42,11 +42,15 @@ export default async function PaginaMapa({
       .eq("activa", true)
       .order("nombre"),
     // La RLS ya limita a lo activo, no vencido y con foto.
+    //
+    // Entra lo que tenga una zona propia O una sala de entrega: lo que se
+    // entrega en una sala tiene un punto perfectamente bueno, el de la sala,
+    // y antes quedaba fuera del mapa por no traer coordenada propia.
     (() => {
       let q = supabase
         .from("publicaciones")
-        .select("id, titulo, categoria, tipo, lat_aprox, lng_aprox")
-        .not("lat_aprox", "is", null);
+        .select("id, titulo, categoria, tipo, lat_aprox, lng_aprox, salas(lat, lng)")
+        .or("lat_aprox.not.is.null,sala_entrega_id.not.is.null");
       if (categoria) q = q.eq("categoria", categoria);
       if (tipo) q = q.eq("tipo", tipo);
       return q.order("creado_en", { ascending: false });
@@ -59,14 +63,37 @@ export default async function PaginaMapa({
     .filter((s): s is SalaMapa => s.lat !== null && s.lng !== null)
     .map((s) => ({ ...s }));
 
-  const zonas: ZonaMapa[] = (publicaciones ?? [])
-    .filter((p) => p.lat_aprox !== null && p.lng_aprox !== null)
-    .map((p) => ({
-      id: p.id,
-      titulo: p.titulo,
-      lat: p.lat_aprox as number,
-      lng: p.lng_aprox as number,
-    }));
+  // Una publicación puede entregarse en más de un lugar: donde está quien
+  // vende y, si la eligió, la sala. Se dibujan todos, agrupados por punto,
+  // porque veinte círculos en la misma coordenada se ven como uno.
+  const porPunto = new Map<string, ZonaMapa>();
+
+  const sumar = (
+    lat: number | null,
+    lng: number | null,
+    p: { id: string; titulo: string },
+  ) => {
+    if (lat === null || lng === null) return;
+    // Cuatro decimales son ~11 m: dos puntos más cerca que eso son el mismo
+    // lugar a los efectos de un círculo de 500 m de radio.
+    const clave = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+    const punto = porPunto.get(clave) ?? { id: clave, lat, lng, publicaciones: [] };
+    if (!punto.publicaciones.some((x) => x.id === p.id)) {
+      punto.publicaciones.push({ id: p.id, titulo: p.titulo });
+    }
+    porPunto.set(clave, punto);
+  };
+
+  for (const p of publicaciones ?? []) {
+    const sala = p.salas as { lat: number | null; lng: number | null } | null;
+    sumar(p.lat_aprox, p.lng_aprox, p);
+    sumar(sala?.lat ?? null, sala?.lng ?? null, p);
+  }
+
+  const zonas: ZonaMapa[] = [...porPunto.values()];
+  const cuantasPublicaciones = new Set(
+    zonas.flatMap((z) => z.publicaciones.map((p) => p.id)),
+  ).size;
 
   // Las correcciones pendientes de cada sala, en una consulta y no una por
   // fila. Las salas no tienen ficha propia como los torneos, así que acá se
@@ -169,9 +196,12 @@ export default async function PaginaMapa({
               Zona de entrega, aproximada a 500 m
             </span>
             <span>
-              {zonas.length === 0
+              {cuantasPublicaciones === 0
                 ? "Ninguna publicación con esos filtros tiene zona en el mapa."
-                : `${zonas.length} ${zonas.length === 1 ? "publicación" : "publicaciones"}`}
+                : `${cuantasPublicaciones} ${cuantasPublicaciones === 1 ? "publicación" : "publicaciones"}` +
+                  (zonas.length === cuantasPublicaciones
+                    ? ""
+                    : ` en ${zonas.length} ${zonas.length === 1 ? "punto" : "puntos"}`)}
             </span>
           </>
         )}

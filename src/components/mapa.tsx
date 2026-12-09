@@ -17,11 +17,18 @@ export type SalaMapa = {
   lng: number;
 };
 
+/**
+ * Un punto de entrega, con todo lo que se entrega ahí.
+ *
+ * Agrupado y no una publicación por círculo: quien tiene veinte cosas y las
+ * entrega siempre en el mismo lugar dibujaría veinte círculos idénticos, uno
+ * encima del otro, y se vería uno solo con los demás tapados debajo.
+ */
 export type ZonaMapa = {
   id: string;
-  titulo: string;
   lat: number;
   lng: number;
+  publicaciones: { id: string; titulo: string }[];
 };
 
 /**
@@ -115,11 +122,32 @@ export default function Mapa({
           }}
         >
           <Popup>
-            <strong>{z.titulo}</strong>
+            <strong>
+              {z.publicaciones.length === 1
+                ? z.publicaciones[0].titulo
+                : `${z.publicaciones.length} publicaciones se entregan acá`}
+            </strong>
             <br />
             Zona aproximada de entrega
-            <br />
-            <a href={`/p/${z.id}`}>Ver publicación</a>
+            {z.publicaciones.length === 1 ? (
+              <>
+                <br />
+                <a href={`/p/${z.publicaciones[0].id}`}>Ver publicación</a>
+              </>
+            ) : (
+              // Una lista corta y con tope: el globo del mapa es chico y
+              // veinte renglones lo vuelven inusable.
+              <ul style={{ margin: "6px 0 0", paddingLeft: 16 }}>
+                {z.publicaciones.slice(0, 6).map((p) => (
+                  <li key={p.id}>
+                    <a href={`/p/${p.id}`}>{p.titulo}</a>
+                  </li>
+                ))}
+                {z.publicaciones.length > 6 && (
+                  <li>y {z.publicaciones.length - 6} más</li>
+                )}
+              </ul>
+            )}
           </Popup>
         </Circle>
       ))}
