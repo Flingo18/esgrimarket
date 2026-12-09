@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { cerrarSesion } from "@/acciones/auth";
+import { EnlaceSeccion } from "@/components/enlace-seccion";
 import { Logo } from "@/components/logo";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
@@ -55,56 +56,31 @@ export async function Encabezado() {
 
         {/* El logo ya lleva al inicio, pero eso hay que saberlo. Un enlace
             que dice a dónde va no obliga a adivinar. */}
-        <Link href="/" className="text-sm text-texto-suave hover:text-texto">
-          Comprar
-        </Link>
-        <Link href="/torneos" className="text-sm text-texto-suave hover:text-texto">
-          Torneos
-        </Link>
-        <Link href="/mapa" className="text-sm text-texto-suave hover:text-texto">
-          Mapa
-        </Link>
+        <EnlaceSeccion href="/">Comprar</EnlaceSeccion>
+        <EnlaceSeccion href="/torneos">Torneos</EnlaceSeccion>
+        <EnlaceSeccion href="/mapa">Mapa</EnlaceSeccion>
 
         <div className="flex-1" />
 
         {user ? (
           <>
-            <Link
-              href="/busquedas"
-              className="text-sm text-texto-suave hover:text-texto hidden sm:block"
-            >
+            <EnlaceSeccion href="/busquedas" className="hidden sm:flex">
               Busco
-            </Link>
-            <Link
-              href="/mis-publicaciones"
-              className="text-sm text-texto-suave hover:text-texto hidden sm:block"
-            >
+            </EnlaceSeccion>
+            <EnlaceSeccion href="/mis-publicaciones" className="hidden sm:flex">
               Mis publicaciones
-            </Link>
-            <Link
-              href="/correcciones"
-              className="text-sm text-texto-suave hover:text-texto hidden sm:block"
-            >
+            </EnlaceSeccion>
+            <EnlaceSeccion href="/correcciones" className="hidden sm:flex">
               Correcciones
               {pendientes > 0 && (
                 <span className="ml-1 rounded-full bg-acento text-acento-texto text-xs px-1.5">
                   {pendientes}
                 </span>
               )}
-            </Link>
-            <Link
-              href="/cuenta"
-              className="text-sm text-texto-suave hover:text-texto"
-            >
-              Mi cuenta
-            </Link>
+            </EnlaceSeccion>
+            <EnlaceSeccion href="/cuenta">Mi cuenta</EnlaceSeccion>
             {esAdmin && (
-              <Link
-                href="/admin"
-                className="text-sm text-texto-suave hover:text-texto"
-              >
-                Admin
-              </Link>
+              <EnlaceSeccion href="/admin">Admin</EnlaceSeccion>
             )}
             <Link
               href="/publicar"
