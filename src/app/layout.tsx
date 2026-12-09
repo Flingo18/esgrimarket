@@ -130,13 +130,29 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             Ojo: esto pone cookies y graba lo que hace la gente en pantalla.
             La política de privacidad lo declara, y tiene que seguir
             declarándolo mientras esto esté acá. */}
-        <Script id="clarity" strategy="afterInteractive">
-          {`(function(c,l,a,r,i,t,y){
-              c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-              t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-              y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-            })(window, document, "clarity", "script", "z06cb9kfh0");`}
+        {/* Dos partes, y el orden importa.
+
+            Primero la cola: el script de Clarity, apenas arranca, llama a
+            `clarity(...)` como función. Si no existe, muere ahí y no llega a
+            cargar su motor. Esta función guarda lo que le pidan hasta que el
+            motor esté listo.
+
+            Después el script, cargado por Next con su propio `src` en lugar
+            del fragmento que Microsoft entrega, que se inserta a sí mismo
+            buscando el primer <script> de la página. Eso no funcionaba acá:
+            el fragmento viaja dentro de los datos de React y se ejecuta
+            después de la hidratación, cuando el DOM ya no es el que espera.
+            Estuvo puesto meses sin registrar una sola visita. */}
+        <Script id="clarity-cola" strategy="afterInteractive">
+          {`window.clarity = window.clarity || function () {
+              (window.clarity.q = window.clarity.q || []).push(arguments);
+            };`}
         </Script>
+        <Script
+          id="clarity"
+          strategy="afterInteractive"
+          src="https://www.clarity.ms/tag/z06cb9kfh0"
+        />
       </body>
     </html>
   );
