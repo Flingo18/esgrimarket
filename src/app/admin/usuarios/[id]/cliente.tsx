@@ -7,6 +7,7 @@ import {
   borrarCuentaAjena,
   cambiarSuspension,
   editarPerfilAjeno,
+  restaurarPublicacion,
 } from "@/acciones/admin";
 import { CampoTelefono } from "@/components/campo-telefono";
 import type { PaisId } from "@/lib/whatsapp";
@@ -24,6 +25,26 @@ export function BajarPublicacion({ id }: { id: string }) {
         className="rounded-lg border border-borde px-3 py-1.5 text-sm text-texto-suave hover:border-alerta hover:text-alerta"
       >
         Bajar
+      </button>
+    </form>
+  );
+}
+
+/**
+ * El camino de vuelta de "Bajar".
+ *
+ * Al dueño se le bloqueó volver a publicar lo que bajó la administración, así
+ * que este botón es el único lugar desde donde se deshace sin tocar SQL.
+ */
+export function RestaurarPublicacion({ id }: { id: string }) {
+  return (
+    <form action={restaurarPublicacion} className="shrink-0">
+      <input type="hidden" name="id" value={id} />
+      <button
+        type="submit"
+        className="rounded-lg border border-borde px-3 py-1.5 text-sm text-texto-suave hover:border-acento hover:text-acento"
+      >
+        Restaurar
       </button>
     </form>
   );

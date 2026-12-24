@@ -34,10 +34,17 @@ export function BorrarCuenta({ publicaciones }: { publicaciones: number }) {
       <p className="font-medium text-alerta">Borrar la cuenta es definitivo</p>
 
       <ul className="text-sm text-texto-suave list-disc pl-5 space-y-1">
-        <li>
-          Se borran tus {publicaciones}{" "}
-          {publicaciones === 1 ? "publicación" : "publicaciones"} y sus fotos.
-        </li>
+        {/* El número es el TOTAL, no las activas: el borrado se lleva también
+            las vendidas y las vencidas, y decirlo acá importa porque esas
+            siguen apareciendo en "Mis publicaciones" con botón para
+            recuperarlas. Quien lea "0" tiene que poder confiar en el 0. */}
+        {publicaciones > 0 && (
+          <li>
+            Se borran tus {publicaciones}{" "}
+            {publicaciones === 1 ? "publicación" : "publicaciones"} y sus
+            fotos: todas, incluidas las vendidas y las vencidas.
+          </li>
+        )}
         <li>Se borran tu mail, tu teléfono y tus zonas de entrega.</li>
         <li>No se puede deshacer. Si volvés, empezás de cero.</li>
       </ul>

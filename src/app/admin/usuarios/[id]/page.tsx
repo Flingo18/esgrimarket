@@ -10,14 +10,20 @@ import { ROLES } from "@/lib/roles";
 import { urlFoto } from "@/lib/publicaciones";
 import { etiquetaZonas } from "@/lib/geo";
 
-import { AccionesCuenta, BajarPublicacion } from "./cliente";
+import {
+  AccionesCuenta,
+  BajarPublicacion,
+  RestaurarPublicacion,
+} from "./cliente";
 
 export const metadata: Metadata = { title: "Cuenta" };
 
 const SITUACIONES: Record<string, string> = {
   activa: "Activa",
   vendida: "Vendida",
-  pausada: "Pausada",
+  // La escribe sólo la baja de moderación, no la persona: el nombre tiene
+  // que decir qué pasó.
+  pausada: "Bajada",
   vencida: "Vencida",
 };
 
@@ -185,6 +191,12 @@ export default async function PaginaCuentaAdmin({
 
                 {p.situacion === "activa" && (
                   <BajarPublicacion id={p.id} />
+                )}
+                {/* Bajar sin forma de deshacer dejaba la decisión sin vuelta
+                    atrás: al dueño se le bloquea volver a publicarla, así que
+                    este es el único camino de regreso. */}
+                {p.situacion === "pausada" && (
+                  <RestaurarPublicacion id={p.id} />
                 )}
               </li>
             );

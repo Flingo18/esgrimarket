@@ -40,15 +40,18 @@ export async function cambiarRol(
     return { error: "No podés cambiar tu propio rol." };
   }
 
+  // Al dejar de ser pro se limpia el vencimiento, para que no quede una fecha
+  // vieja que confunda si más adelante vuelve a serlo. Si queda pro, en cambio,
+  // `rol_hasta` NO se toca: pisarlo con null convierte un pro con fecha en un
+  // pro para siempre, y entonces `rol_efectivo()` nunca lo devuelve al plan
+  // gratuito. Antes acá las dos ramas del ternario eran null y pasaba eso.
+  const cambios: { rol: Rol; rol_hasta?: null } = { rol };
+  if (rol !== "pro") cambios.rol_hasta = null;
+
   const admin = crearClienteAdmin();
   const { error } = await admin
     .from("perfiles")
-    .update({
-      rol,
-      // Al dejar de ser pro se limpia el vencimiento, para que no quede una
-      // fecha vieja que confunda si más adelante vuelve a serlo.
-      rol_hasta: rol === "pro" ? null : null,
-    })
+    .update(cambios)
     .eq("id", objetivo);
 
   if (error) {
@@ -206,4 +209,43 @@ export async function bajarPublicacion(datos: FormData) {
 
   revalidatePath("/");
   revalidatePath("/admin");
+  revalidatePath("/mis-publicaciones");
+}
+
+/**
+ * Deshace una baja y la vuelve a poner en venta.
+ *
+ * Hace falta porque al dueño se le bloqueó "Volver a publicar" sobre una
+ * publicación bajada — era el agujero que hacía inútil la moderación — y sin
+ * esta acción la baja quedaba como un camino de ida, reversible sólo por SQL.
+ *
+ * Se renueva la fecha y se limpian las marcas de aviso por lo mismo que en
+ * `reactivar`: una publicación que estuvo bajada dos meses volvería vencida y
+ * sin derecho a que el cron le vuelva a escribir nunca.
+ */
+export async function restaurarPublicacion(datos: FormData) {
+  const yo = await exigirAdmin();
+  if (!yo) return;
+
+  const id = String(datos.get("id") ?? "");
+  if (!id) return;
+
+  const admin = crearClienteAdmin();
+  const { error } = await admin
+    .from("publicaciones")
+    .update({
+      situacion: "activa",
+      vence_en: new Date(Date.now() + 45 * 24 * 60 * 60 * 1000).toISOString(),
+      aviso_por_vencer_en: null,
+      aviso_vencida_en: null,
+    })
+    .eq("id", id);
+
+  // El trigger del cupo puede rechazarlo si la cuenta ya llegó a su límite de
+  // activas. Sin este log la restauración fallaba en silencio.
+  if (error) console.error("Error restaurando publicación:", error.message);
+
+  revalidatePath("/");
+  revalidatePath("/admin");
+  revalidatePath("/mis-publicaciones");
 }

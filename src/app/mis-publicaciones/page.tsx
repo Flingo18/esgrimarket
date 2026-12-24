@@ -15,7 +15,10 @@ export const metadata: Metadata = { title: "Mis publicaciones" };
 const SITUACIONES: Record<string, { label: string; clase: string }> = {
   activa: { label: "Activa", clase: "bg-acento-suave text-acento" },
   vendida: { label: "Vendida", clase: "bg-fondo-sutil text-texto-suave" },
-  pausada: { label: "Pausada", clase: "bg-fondo-sutil text-texto-suave" },
+  // "Pausada" sonaba a algo que la persona decidió, y es al revés: este estado
+  // sólo lo escribe la baja de moderación. Va en alerta y con el nombre de lo
+  // que pasó de verdad.
+  pausada: { label: "Bajada", clase: "bg-alerta/10 text-alerta" },
   // Vencida va en color de alerta y no en gris: "vendida" es algo que la
   // persona decidió, "vencida" es algo que le pasó sin enterarse, y son las
   // únicas que puede recuperar.
@@ -185,10 +188,22 @@ export default async function MisPublicaciones({
                     </p>
                   )}
 
-                  {caduca && p.situacion !== "vendida" && (
+                  {/* Una bajada también puede tener la fecha pasada, pero el
+                      motivo por el que no se ve es la baja, no el
+                      vencimiento, y no tiene el botón que este texto nombra. */}
+                  {caduca &&
+                    p.situacion !== "vendida" &&
+                    p.situacion !== "pausada" && (
+                      <p className="mt-1 text-xs text-alerta">
+                        Venció y ya no se muestra. Si seguís vendiéndola, tocá
+                        “Volver a publicar” y queda otros 45 días.
+                      </p>
+                    )}
+
+                  {p.situacion === "pausada" && (
                     <p className="mt-1 text-xs text-alerta">
-                      Venció y ya no se muestra. Si seguís vendiéndola, tocá
-                      “Volver a publicar” y queda otros 45 días.
+                      La bajó la administración y ya no se muestra. Escribinos
+                      si te parece que fue un error.
                     </p>
                   )}
 
@@ -218,6 +233,11 @@ export default async function MisPublicaciones({
                           Marcar vendida
                         </button>
                       </form>
+                    ) : p.situacion === "pausada" ? (
+                      /* Sin botón: la bajó la administración y volver a
+                         publicarla está bloqueado en la acción y en la base.
+                         Dibujarlo sería ofrecer algo que falla al tocarlo. */
+                      null
                     ) : (
                       <form action={reactivar}>
                         <input type="hidden" name="id" value={p.id} />

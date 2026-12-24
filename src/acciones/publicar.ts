@@ -432,6 +432,29 @@ export async function reactivar(datos: FormData) {
   const supabase = await crearClienteServidor();
   const id = String(datos.get("id") ?? "");
 
+  // `pausada` la escribe únicamente `bajarPublicacion`, la baja de
+  // moderación: no hay ningún otro camino en el código que ponga ese estado,
+  // así que acá equivale a "la bajó un admin". Sin esta guarda el dueño la
+  // revivía con un clic desde /mis-publicaciones y con 45 días nuevos, o sea
+  // que la baja no servía para nada.
+  //
+  // La regla también está en la base, en el trigger `pub_no_revivir_baja`
+  // (supabase/arreglos-de-seguridad.sql), porque la política de RLS deja al
+  // dueño editar su propia fila y esta acción no es el único camino hasta ella.
+  const { data: actual } = await supabase
+    .from("publicaciones")
+    .select("situacion")
+    .eq("id", id)
+    .single();
+
+  if (actual?.situacion === "pausada") {
+    redirect(
+      `/mis-publicaciones?error=${encodeURIComponent(
+        "Esta publicación la bajó la administración, así que no se puede volver a publicar. Escribinos si te parece que fue un error.",
+      )}`,
+    );
+  }
+
   const { error } = await supabase
     .from("publicaciones")
     .update({

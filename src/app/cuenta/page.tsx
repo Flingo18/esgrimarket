@@ -22,19 +22,29 @@ export default async function PaginaCuenta() {
 
   if (!user) redirect("/ingresar");
 
-  const [{ data: perfil }, { data: salas }, { count: activas }] = await Promise.all([
-    supabase
-      .from("perfiles")
-      .select("nombre, telefono_visible, telefono_e164, sala_id, rol, rol_hasta, zonas_entrega, barrio")
-      .eq("id", user.id)
-      .single(),
-    supabase.from("salas").select("id, nombre, barrio").order("nombre"),
-    supabase
-      .from("publicaciones")
-      .select("id", { count: "exact", head: true })
-      .eq("autor_id", user.id)
-      .eq("situacion", "activa"),
-  ]);
+  const [{ data: perfil }, { data: salas }, { count: activas }, { count: todas }] =
+    await Promise.all([
+      supabase
+        .from("perfiles")
+        .select("nombre, telefono_visible, telefono_e164, sala_id, rol, rol_hasta, zonas_entrega, barrio")
+        .eq("id", user.id)
+        .single(),
+      supabase.from("salas").select("id, nombre, barrio").order("nombre"),
+      // Las activas son las que gastan cupo: van en la tarjeta de arriba.
+      supabase
+        .from("publicaciones")
+        .select("id", { count: "exact", head: true })
+        .eq("autor_id", user.id)
+        .eq("situacion", "activa"),
+      // El total, sin filtrar situación, es lo que de verdad se lleva el
+      // borrado: el cascade de auth.users arrastra TODAS las filas y las
+      // fotos, vendidas y vencidas incluidas. Mostrar las activas en esa
+      // confirmación subestimaba lo que se destruye y no se puede deshacer.
+      supabase
+        .from("publicaciones")
+        .select("id", { count: "exact", head: true })
+        .eq("autor_id", user.id),
+    ]);
 
   const { data: limiteCupo } = await supabase.rpc("limite_efectivo", {
     usuario: user.id,
@@ -83,7 +93,7 @@ export default async function PaginaCuenta() {
       </p>
 
       <div className="mt-12 pt-6 border-t border-borde">
-        <BorrarCuenta publicaciones={activas ?? 0} />
+        <BorrarCuenta publicaciones={todas ?? 0} />
       </div>
     </div>
   );
