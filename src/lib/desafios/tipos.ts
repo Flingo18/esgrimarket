@@ -123,7 +123,30 @@ export type FilaRankingSalas = {
 export type SalaLista = { id: string; nombre: string; barrio: string | null; direccion: string | null; zona: string | null };
 
 /** Puntos para estar en cada nivel (índice 0 = nivel 1). Igual que `d_nivel` en la base. */
-export const UMBRALES = [0, 10, 22, 35, 50, 67, 87, 110, 137, 168] as const;
+export const UMBRALES = [
+  0, 10, 22, 35, 50, 67, 87, 110, 137, 168, 203, 239, 276, 314, 353, 393, 434, 476, 519, 563,
+] as const;
+
+/** El primer lunes en que una semana sin tirar resta. Igual que `d_inicio_semanal` en la base. */
+export const INICIO_SEMANAL = "2027-02-01";
+
+/** El lunes de la semana de una fecha "2026-12-31". */
+export function lunesDe(fecha: string): string {
+  const d = new Date(`${fecha}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
+/** ¿Va a perder un punto el lunes que viene si no tira? `hoy` es la fecha de Argentina. */
+export function enRiesgo(c: Competidor, desafios: Desafio[], hoy: string): boolean {
+  const lunes = lunesDe(hoy);
+  return (
+    lunes >= INICIO_SEMANAL &&
+    !c.suspendido &&
+    c.armas.some((a) => a.puntos > 0) &&
+    !desafios.some((d) => d.yo_id === c.id && d.estado === "confirmado" && d.fecha_asalto !== null && d.fecha_asalto >= lunes)
+  );
+}
 
 /** Cuánto falta para el nivel siguiente; null en el máximo. */
 export function faltaParaSubir(puntos: number): { faltan: number; nivel: number } | null {

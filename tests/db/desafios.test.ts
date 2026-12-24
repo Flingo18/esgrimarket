@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, test } from "node:test";
+import { INICIO_SEMANAL } from "../../src/lib/desafios/tipos.ts";
 import { type Base, crearBase, crearUsuario, fallaCon } from "./harness.ts";
 
 /** Como `comoUsuario`, pero lo que escribe queda (un desafío son varios pasos). */
@@ -55,6 +56,10 @@ async function asalto(db: Base, a: P, b: P, ganador = "retador") {
 type Fila = { id: string; nombre: string; puntos: number; ganados: number; posicion: number; sala: string | null };
 const ranking = (db: Base, arma: string | null = null) => como<Fila[]>(db, null, "select public.ranking_publico($1) as r", [arma]);
 
+/** Que para la base hoy sea otro día. */
+const fijarHoy = (db: Base, fecha: string) =>
+  db.exec(`create or replace function public.d_hoy() returns date language sql stable set search_path = '' as $$ select date '${fecha}'; $$`);
+
 describe("desafíos: reglas puras", () => {
   test("categorías de edad y quién desafía a quién", async () => {
     const db = await crearBase();
@@ -71,12 +76,12 @@ describe("desafíos: reglas puras", () => {
     }
   });
 
-  test("puntos y niveles iguales a la app de la sala", async () => {
+  test("puntos por nivel de cada uno, y los 20 niveles", async () => {
     const db = await crearBase();
     const v = async (sql: string) => (await db.query<{ v: number }>(`select ${sql} as v`)).rows[0].v;
     assert.deepEqual(await Promise.all([1, 2, 3, 4, 9].map((r) => v(`public.d_puntos_ganar(3, ${r})`))), [1, 2, 3, 4, 6]);
     assert.deepEqual(await Promise.all([1, 2, 3, 5].map((r) => v(`public.d_puntos_perder(3, ${r})`))), [-1, 0, 1, 1]);
-    assert.deepEqual(await Promise.all([0, 9, 10, 22, 168, 999].map((p) => v(`public.d_nivel(${p})`))), [1, 1, 2, 3, 10, 10]);
+    assert.deepEqual(await Promise.all([0, 9, 10, 22, 168, 202, 203, 562, 563, 999].map((p) => v(`public.d_nivel(${p})`))), [1, 1, 2, 3, 10, 10, 11, 19, 20, 20]);
   });
 });
 
@@ -177,6 +182,7 @@ describe("desafíos: recorrido", () => {
 
   test("los puntos no bajan de 0 y después suben desde ahí", async () => {
     const db = await crearBase();
+    await fijarHoy(db, "2026-05-01");
     const a = await persona(db, "Ana", 25);
     const b = await persona(db, "Bea", 25);
     await db.query(
@@ -257,7 +263,7 @@ describe("desafíos: privacidad y permisos", () => {
   test("nadie lee las tablas directo ni llama a las funciones internas", async () => {
     const db = await crearBase();
     const a = await persona(db, "Ana", 25);
-    for (const t of ["competidores", "desafios", "desafio_resenas", "desafio_reportes", "desafio_movimientos", "desafio_marcadores"]) {
+    for (const t of ["competidores", "desafios", "desafio_resenas", "desafio_reportes", "desafio_movimientos", "desafio_inactividad", "desafio_marcadores"]) {
       assert.match(await fallaCon(como(db, a.user, `select 1 as r from public.${t}`)), /permission denied/, t);
       assert.match(await fallaCon(como(db, null, `select 1 as r from public.${t}`)), /permission denied/, t);
     }
@@ -413,5 +419,82 @@ describe("desafíos: ranking de salas", () => {
     await db.exec(sql);
     await db.exec(sql);
     assert.deepEqual((await salas(db)).map((f) => [f.nombre, f.puntos]), [["Norte", 3], ["Sur", 1]]);
+  });
+});
+
+describe("desafíos: semanas sin tirar", () => {
+  /** Los casos están pensados con las semanas contando desde el lunes 28/12/2026. */
+  const baseDesdeDiciembre = async () => {
+    const db = await crearBase();
+    await db.exec("create or replace function public.d_inicio_semanal() returns date language sql immutable set search_path = '' as $$ select date '2026-12-28'; $$");
+    return db;
+  };
+
+  test("la fecha de inicio es la misma en la base y en el sitio, y es lunes", async () => {
+    const db = await crearBase();
+    const { rows } = await db.query<{ d: string; dia: number }>("select public.d_inicio_semanal()::text as d, extract(isodow from public.d_inicio_semanal())::int as dia");
+    assert.deepEqual(rows, [{ d: INICIO_SEMANAL, dia: 1 }]);
+  });
+
+  const anotar = (db: Base, a: P, b: P, fecha: string, arma = "espada", puntos = 3) =>
+    db.query(
+      `insert into public.desafios (arma, retador_id, desafiado_id, estado, nivel_retador, nivel_desafiado, vence_en, ganador,
+         toques_retador, toques_desafiado, motivo, fecha_asalto, confirmado_en, puntos_retador, puntos_desafiado)
+       values ($1, $2, $3, 'confirmado', 20, 20, now(), 'retador', 15, 0, 'toques', $4, now(), $5, 1)`,
+      [arma, a.id, b.id, fecha, puntos],
+    );
+  const puntosDe = async (db: Base, p: P, arma = "espada") =>
+    (await db.query<{ puntos: number }>("select puntos from public.desafio_marcadores where competidor_id = $1 and arma = $2", [p.id, arma])).rows[0]?.puntos;
+
+  test("resta 1 por semana entera sin tirar, nunca baja de 0 y después suma desde ahí", async () => {
+    const db = await baseDesdeDiciembre();
+    const a = await persona(db, "Ana", 25);
+    const b = await persona(db, "Bea", 25);
+    await anotar(db, a, b, "2026-12-30");
+    // Semana del asalto y la siguiente todavía sin terminar: no resta.
+    for (const [hoy, pa, pb] of [["2027-01-03", 3, 1], ["2027-01-10", 3, 1], ["2027-01-11", 2, 0], ["2027-01-18", 1, 0], ["2027-02-22", 0, 0]] as const) {
+      await fijarHoy(db, hoy);
+      assert.deepEqual([await puntosDe(db, a), await puntosDe(db, b)], [pa, pb], hoy);
+    }
+    await anotar(db, a, b, "2027-02-22");
+    assert.equal(await puntosDe(db, a), 3);
+    const r = await ranking(db);
+    assert.deepEqual(r.map((f) => [f.nombre, f.puntos, f.ganados]), [["Ana Pérez", 3, 2], ["Bea Pérez", 1, 0]]);
+  });
+
+  test("un asalto de cualquier arma alcanza; un arma nueva no arrastra semanas viejas", async () => {
+    const db = await baseDesdeDiciembre();
+    const a = await persona(db, "Ana", 25, { armas: ["espada", "sable"] });
+    const b = await persona(db, "Bea", 25, { armas: ["espada", "sable"] });
+    await anotar(db, a, b, "2026-12-30");
+    await anotar(db, a, b, "2027-01-17", "sable");
+    await fijarHoy(db, "2027-01-20");
+    // Solo la semana del 4 al 10 quedó vacía, y en sable todavía no había tirado.
+    assert.equal(await puntosDe(db, a, "espada"), 2);
+    assert.equal(await puntosDe(db, a, "sable"), 3);
+  });
+
+  test("las semanas anteriores al inicio no restan, y lo que se confirma tarde devuelve el punto", async () => {
+    const db = await baseDesdeDiciembre();
+    const a = await persona(db, "Ana", 25);
+    const b = await persona(db, "Bea", 25);
+    await anotar(db, a, b, "2026-10-05");
+    await fijarHoy(db, "2027-01-03");
+    assert.equal(await puntosDe(db, a), 3);
+    await fijarHoy(db, "2027-01-04");
+    assert.equal(await puntosDe(db, a), 2);
+    await anotar(db, a, b, "2027-01-02");
+    assert.equal(await puntosDe(db, a), 6);
+  });
+
+  test("las salas no pierden puntos por semana", async () => {
+    const db = await baseDesdeDiciembre();
+    const sala = async (n: string) => (await db.query<{ id: string }>("insert into public.salas (nombre) values ($1) returning id", [n])).rows[0].id;
+    const a = await persona(db, "Ana", 25, { sala: await sala("Norte") });
+    const b = await persona(db, "Bea", 25, { sala: await sala("Sur") });
+    await asalto(db, a, b);
+    await fijarHoy(db, "2027-12-01");
+    assert.equal(await puntosDe(db, a), 0);
+    assert.deepEqual((await como<{ puntos: number }[]>(db, null, "select public.ranking_salas() as r")).map((f) => f.puntos), [3, 1]);
   });
 });

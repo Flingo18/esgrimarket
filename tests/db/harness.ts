@@ -1,6 +1,6 @@
 /**
  * Base de prueba: Postgres en memoria (PGlite) con lo mínimo de Supabase y de
- * Esgrimarket, y el SQL real de `supabase/desafios.sql` y `ranking-de-salas.sql`.
+ * Esgrimarket, y el SQL real de `supabase/desafios.sql` y los que le siguen.
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -13,6 +13,7 @@ export async function crearBase(): Promise<Base> {
   await db.exec(await readFile(join(import.meta.dirname, "supabase-stub.sql"), "utf8"));
   await db.exec(await readFile(join(import.meta.dirname, "..", "..", "supabase", "desafios.sql"), "utf8"));
   await db.exec(await readFile(join(import.meta.dirname, "..", "..", "supabase", "ranking-de-salas.sql"), "utf8"));
+  await db.exec(await readFile(join(import.meta.dirname, "..", "..", "supabase", "niveles-y-actividad.sql"), "utf8"));
   return db;
 }
 

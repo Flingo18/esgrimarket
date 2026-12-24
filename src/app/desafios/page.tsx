@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Chapa, estiloBoton, Tarjeta, Vacio } from "@/components/desafios/ui";
+import { Aviso, Chapa, estiloBoton, Tarjeta, Vacio } from "@/components/desafios/ui";
 import { requerirCompetidor, usuarioActual } from "@/lib/desafios/datos";
-import { type Desafio, enEspera, faltaParaSubir, meToca } from "@/lib/desafios/tipos";
+import { type Desafio, enEspera, enRiesgo, faltaParaSubir, meToca } from "@/lib/desafios/tipos";
 import { TEXTOS } from "@/lib/desafios/textos";
 import { ANCHO, FilaDesafio } from "./partes";
 
@@ -22,6 +22,7 @@ export default async function MisDesafiosPage() {
       ))}
     </ul>
   );
+  const hoy = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Argentina/Buenos_Aires" });
   const pendientes = desafios.filter(meToca);
   const espera = desafios.filter(enEspera);
   const terminados = desafios.filter((d) => !meToca(d) && !enEspera(d));
@@ -51,6 +52,7 @@ export default async function MisDesafiosPage() {
           titulo={`${c.nombre} ${c.apellido}`}
           acciones={c.suspendido ? <Chapa tono="rojo">{td.inicio.suspendido}</Chapa> : <Chapa tono="azul">{td.categorias[c.categoria]}</Chapa>}
         >
+          {enRiesgo(c, desafios, hoy) && <Aviso>{td.inicio.enRiesgo}</Aviso>}
           <ul className="divide-y divide-borde">
             {c.armas.map((a) => {
               const sigue = faltaParaSubir(a.puntos);
@@ -73,6 +75,10 @@ export default async function MisDesafiosPage() {
           </ul>
         </Tarjeta>
       ))}
+
+      <Link href="/desafios/ranking#niveles" className={`${estiloBoton("secundario")} self-start`}>
+        {td.inicio.verNiveles}
+      </Link>
 
       {terminados.length > 0 && <Tarjeta titulo={td.inicio.terminados}>{lista(terminados)}</Tarjeta>}
     </div>

@@ -4,6 +4,7 @@ import { Boton, estiloBoton, estiloFiltro, Selector } from "@/components/desafio
 import { esUuid, leer, listaSalas, opcionesDeSala, usuarioActual } from "@/lib/desafios/datos";
 import { ARMAS, esArma, type FilaRanking, type FilaRankingSalas } from "@/lib/desafios/tipos";
 import { TEXTOS } from "@/lib/desafios/textos";
+import { Niveles } from "./niveles";
 import { TablaRanking, TablaSalas } from "./tabla";
 
 export const metadata: Metadata = {
@@ -97,6 +98,8 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
             ))}
           </ul>
         </section>
+
+        {!porSalas && <Niveles />}
       </div>
   );
 }
