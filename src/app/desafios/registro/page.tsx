@@ -1,5 +1,5 @@
 import { Tarjeta } from "@/components/desafios/ui";
-import { listaSalas, misDesafios, opcionesDeSala } from "@/lib/desafios/datos";
+import { listaSalas, misDesafios, salasBuscables } from "@/lib/desafios/datos";
 import { TEXTOS } from "@/lib/desafios/textos";
 import { paisDeE164 } from "@/lib/whatsapp";
 import { FormRegistro } from "../campos";
@@ -14,7 +14,7 @@ export default async function RegistroPage({ searchParams }: { searchParams: Pro
       <h1 className="text-2xl font-semibold tracking-tight">{t.desafios.registro.titulo}</h1>
       <Tarjeta>
         <FormRegistro
-          salas={opcionesDeSala(salas)}
+          salas={salasBuscables(salas)}
           menor={para === "menor"}
           soloMenor={competidores.some((c) => !c.a_cargo)}
           adulto={cuenta?.nombre}

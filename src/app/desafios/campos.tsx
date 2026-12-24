@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import { BuscadorSala } from "@/components/desafios/buscador-sala";
 import { FormAccion } from "@/components/desafios/form-accion";
 import { CampoTelefono } from "@/components/campo-telefono";
-import { Aviso, Boton, Campo, Casilla, estiloBoton, Selector } from "@/components/desafios/ui";
+import { Aviso, Boton, Campo, Casilla } from "@/components/desafios/ui";
+import type { SalaBuscable } from "@/lib/desafios/buscar-salas";
 import { ARMAS } from "@/lib/desafios/tipos";
 import { TEXTOS } from "@/lib/desafios/textos";
 import type { PaisId } from "@/lib/whatsapp";
@@ -24,16 +25,6 @@ function CampoArmas({ elegidas = [], error }: { elegidas?: string[]; error?: str
     </fieldset>
   );
 }
-
-type Opcion = { valor: string; texto: string };
-
-const conVacia = (salas: Opcion[]) => [{ valor: "", texto: TEXTOS.desafios.registro.salaElegir }, ...salas];
-
-const SalaNueva = () => (
-  <Link href="/salas/proponer" className={`${estiloBoton("link")} self-start`}>
-    {TEXTOS.desafios.registro.salaNueva}
-  </Link>
-);
 
 function Whatsapp({ ayuda, valor, pais, error }: { ayuda: string; valor: string; pais: PaisId; error?: string }) {
   return (
@@ -59,7 +50,7 @@ export function FormRegistro({
   telefono,
   pais,
 }: {
-  salas: Opcion[];
+  salas: SalaBuscable[];
   /** La persona ya se registró a sí misma. */
   soloMenor: boolean;
   menor: boolean;
@@ -116,8 +107,7 @@ export function FormRegistro({
               <ArmasControladas elegidas={armas} cambiar={setArmas} />
               {campos.armas && <span className="text-xs text-alerta">{campos.armas}</span>}
             </fieldset>
-            <Selector etiqueta={t.sala} opciones={conVacia(salas)} {...campo("sala")} />
-            <SalaNueva />
+            <BuscadorSala salas={salas} />
             {menor && <Campo etiqueta={t.adulto} autoComplete="name" required maxLength={120} error={campos.adulto} {...campo("adulto")} />}
             <Whatsapp ayuda={menor ? t.telefonoAyudaMenor : t.telefonoAyuda} valor={telefono} pais={pais} error={campos.telefono} />
             <div className="flex flex-col gap-1">
@@ -164,7 +154,7 @@ export function FormPerfil({
   id: string;
   armas: string[];
   salaId: string | null;
-  salas: Opcion[];
+  salas: SalaBuscable[];
   telefono: string;
   pais: PaisId;
   menor: boolean;
@@ -177,8 +167,7 @@ export function FormPerfil({
         {({ campos, pendiente }) => (
           <>
             <CampoArmas elegidas={armas} error={campos.armas} />
-            <Selector etiqueta={tr.sala} name="sala" defaultValue={salaId ?? ""} opciones={conVacia(salas)} />
-            <SalaNueva />
+            <BuscadorSala salas={salas} inicial={salaId} />
             <Whatsapp ayuda={menor ? tr.telefonoAyudaMenor : tr.telefonoAyuda} valor={telefono} pais={pais} error={campos.telefono} />
             <Boton disabled={pendiente} className="self-start">
               {pendiente ? t.comun.acciones.guardando : t.comun.acciones.guardar}

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FormAccion } from "@/components/desafios/form-accion";
 import { Boton, Chapa, estiloBoton, fechaCorta, Tarjeta } from "@/components/desafios/ui";
-import { listaSalas, opcionesDeSala, requerirCompetidor } from "@/lib/desafios/datos";
+import { listaSalas, salasBuscables, requerirCompetidor } from "@/lib/desafios/datos";
 import { TEXTOS } from "@/lib/desafios/textos";
 import { paisDeE164 } from "@/lib/whatsapp";
 import { darDeBaja } from "../acciones";
@@ -28,7 +28,7 @@ export default async function PerfilPage() {
                 id={c.id}
                 armas={c.armas.map((a) => a.arma)}
                 salaId={c.sala_id}
-                salas={opcionesDeSala(salas)}
+                salas={salasBuscables(salas)}
                 telefono={cuenta?.telefono ?? ""}
                 pais={paisDeE164(cuenta?.telefono_e164)}
                 menor={c.a_cargo}

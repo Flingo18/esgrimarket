@@ -108,7 +108,7 @@ export type FilaRanking = {
   mio: boolean;
 };
 
-export type SalaLista = { id: string; nombre: string; barrio: string | null };
+export type SalaLista = { id: string; nombre: string; barrio: string | null; direccion: string | null; zona: string | null };
 
 /** Puntos para estar en cada nivel (índice 0 = nivel 1). Igual que `d_nivel` en la base. */
 export const UMBRALES = [0, 10, 22, 35, 50, 67, 87, 110, 137, 168] as const;

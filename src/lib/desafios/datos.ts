@@ -4,8 +4,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 
+import { etiquetaUbicacion } from "@/lib/geo";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
+import { salaBuscable } from "./buscar-salas";
 import { falla, type Resultado } from "./resultado";
 import type { MisDesafios, SalaLista } from "./tipos";
 
@@ -73,12 +75,16 @@ export async function requerirCompetidor(): Promise<MisDesafios> {
 /** Las del mapa. RLS suma las que propuso esta persona y esperan aprobación. */
 export async function listaSalas(): Promise<SalaLista[]> {
   const supabase = await crearClienteServidor();
-  const { data } = await supabase.from("salas").select("id, nombre, barrio").neq("situacion", "rechazada").order("nombre");
+  const { data } = await supabase.from("salas").select("id, nombre, barrio, direccion, zona").neq("situacion", "rechazada").order("nombre");
   return data ?? [];
 }
 
 export const opcionesDeSala = (salas: SalaLista[]) =>
   salas.map((s) => ({ valor: s.id, texto: s.barrio ? `${s.nombre} — ${s.barrio}` : s.nombre }));
+
+/** Para el buscador del registro y del perfil. */
+export const salasBuscables = (salas: SalaLista[]) =>
+  salas.map((s) => salaBuscable({ ...s, zona: s.zona === "caba" ? "CABA" : s.zona && etiquetaUbicacion(s.zona) }));
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export const esUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
