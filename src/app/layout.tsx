@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Rubik } from "next/font/google";
 import Script from "next/script";
 
 import Link from "next/link";
@@ -9,14 +9,14 @@ import { jsonLd } from "@/lib/json-ld";
 
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const rubik = Rubik({
+  variable: "--font-rubik",
   subsets: ["latin"],
 });
 
 const DESCRIPCION =
-  "Comprá y vendé equipamiento de esgrima usado en Argentina: floretes, " +
-  "espadas, sables, caretas, chaquetillas y cables. Además, el calendario de " +
+  "Comprá y vendé equipamiento de esgrima nuevo y usado en Argentina: " +
+  "floretes, espadas, sables, caretas, chaquetillas y cables. Además, el calendario de " +
   "torneos de la FAE y la FECBA y el mapa de salas de todo el país.";
 
 export const metadata: Metadata = {
@@ -88,15 +88,17 @@ const DATOS_DEL_SITIO = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es-AR" className={`${geistSans.variable} h-full antialiased`}>
+    <html lang="es-AR" className={`${rubik.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: jsonLd(DATOS_DEL_SITIO) }}
         />
         <Encabezado />
-        <main className="flex-1">{children}</main>
-        <footer className="border-t border-borde mt-16">
+        {/* El aire antes del pie va adentro de main y no como margen del pie: las
+            páginas que terminan en verde lo llevan hasta el borde. */}
+        <main className="flex-1 pb-16 has-[>.hasta-el-pie]:pb-0">{children}</main>
+        <footer className="border-t border-borde">
           <div className="mx-auto max-w-6xl px-4 py-8 text-sm text-texto-suave space-y-2">
             <p>
               Esgrimarket — hecho para la comunidad de esgrima de Argentina.

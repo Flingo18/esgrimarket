@@ -93,6 +93,7 @@ export function FormularioPublicar({
   telefonoGuardado,
   salas,
   inicial,
+  pieza = null,
   puedeCargarStock = false,
   esAdmin = false,
   zonasDelPerfil = [],
@@ -100,6 +101,8 @@ export function FormularioPublicar({
   telefonoGuardado: string;
   salas: Sala[];
   inicial?: PublicacionEditable;
+  /** Qué va a publicar, si ya lo eligió desde el álbum. */
+  pieza?: { categoria: Categoria; tipo: string } | null;
   /** Admins y cuentas pagas. El permiso real lo aplica la base. */
   puedeCargarStock?: boolean;
   /** Sólo admin: habilita el link de contacto. La policy de la tabla lo exige. */
@@ -114,9 +117,9 @@ export function FormularioPublicar({
   );
 
   const [categoria, setCategoria] = useState<Categoria | "">(
-    (inicial?.categoria as Categoria) ?? "",
+    (inicial?.categoria as Categoria) ?? pieza?.categoria ?? "",
   );
-  const [tipo, setTipo] = useState(inicial?.tipo ?? "");
+  const [tipo, setTipo] = useState(inicial?.tipo ?? pieza?.tipo ?? "");
   const [zonas, setZonas] = useState<string[]>(
     inicial?.zonas ?? (zonasDelPerfil.length > 0 ? zonasDelPerfil : []),
   );

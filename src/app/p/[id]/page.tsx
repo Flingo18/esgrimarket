@@ -1,13 +1,21 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Precio } from "@/components/precio";
+import { TarjetaPublicacion } from "@/components/tarjeta-publicacion";
+import { agrupar, mostrarTalle, primeroLoBasico, tituloBase, type Agrupable } from "@/lib/agrupar";
 import { contactoPermitido } from "@/lib/contacto-externo";
-import { obtenerCotizacion } from "@/lib/dolar";
+import {
+  convertirPrecio,
+  formatearARS,
+  formatearUSD,
+  leyendaCotizacion,
+  obtenerCotizacion,
+} from "@/lib/dolar";
 import { etiquetaZonas } from "@/lib/geo";
 import { jsonLd } from "@/lib/json-ld";
-import { urlFoto } from "@/lib/publicaciones";
+import { listarPublicaciones, listarVariantes, urlFoto } from "@/lib/publicaciones";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import {
   ARMAS,
@@ -16,11 +24,13 @@ import {
   MANOS,
   NIVELES_PROTECCION,
   metaTipo,
+  type Arma,
   type Categoria,
+  type Moneda,
 } from "@/lib/taxonomy";
 
 const COLUMNAS =
-  "id, titulo, descripcion, categoria, tipo, armas_compatibles, es_electrica, " +
+  "id, autor_id, titulo, descripcion, categoria, tipo, armas_compatibles, es_electrica, " +
   "empunadura, talle, nivel_proteccion, mano, marca, anio, estado, moneda_base, " +
   "monto, unidades, zonas, barrio, situacion, es_oficial, creado_en, contactos, " +
   "url_contacto, fotos(path, orden), salas(nombre, barrio)";
@@ -66,24 +76,40 @@ export async function generateMetadata({
 function Dato({ nombre, valor }: { nombre: string; valor: React.ReactNode }) {
   if (!valor) return null;
   return (
-    <div className="flex justify-between gap-4 py-2 border-b border-borde last:border-0">
+    <div className="flex justify-between gap-4 py-3 border-b border-borde">
       <dt className="text-texto-suave">{nombre}</dt>
       <dd className="text-right font-medium">{valor}</dd>
     </div>
   );
 }
 
-export default async function PaginaPublicacion({ params }: PageProps<"/p/[id]">) {
+export default async function PaginaPublicacion({
+  params,
+  searchParams,
+}: PageProps<"/p/[id]">) {
   const { id } = await params;
+  const { error } = await searchParams;
   const [p, cotizacion] = await Promise.all([traer(id), obtenerCotizacion()]);
 
   if (!p) notFound();
+
+  const propia = p as unknown as Agrupable;
+  const armas = (p.armas_compatibles as string[]) ?? [];
+  const [variantes, parecidas] = await Promise.all([
+    listarVariantes(propia),
+    // Con un arma sola se buscan cosas para esa arma; si sirve para las tres,
+    // cualquiera combina.
+    listarPublicaciones({ arma: armas.length === 1 ? (armas[0] as Arma) : undefined }),
+  ]);
+  const yaEsta = new Set([id, ...variantes.map((v) => v.id)]);
+  const otras = agrupar(primeroLoBasico(parecidas ?? []))
+    .filter((g) => !g.some((x) => yaEsta.has(x.id)))
+    .slice(0, 4);
 
   const fotos = [...((p.fotos ?? []) as { path: string; orden: number }[])].sort(
     (a, b) => a.orden - b.orden,
   );
   const meta = metaTipo(p.categoria as Categoria, p.tipo as string);
-  const armas = (p.armas_compatibles as string[]) ?? [];
   const sala = p.salas as { nombre: string; barrio: string | null } | null;
   const vendida = p.situacion !== "activa";
 
@@ -110,141 +136,292 @@ export default async function PaginaPublicacion({ params }: PageProps<"/p/[id]">
     },
   };
 
+  const precio = convertirPrecio(p.monto as number, p.moneda_base as Moneda, cotizacion);
+  const enUSD = precio.monedaBase === "USD";
+  const principal = enUSD ? formatearUSD(precio.usd!) : formatearARS(precio.ars!);
+  const equivalente = enUSD
+    ? precio.ars !== null && formatearARS(precio.ars)
+    : precio.usd !== null && formatearUSD(precio.usd);
+
+  // Lo que se encarga no se consulta por WhatsApp: va al formulario de
+  // pedido, y el botón tiene que decirlo antes de que lo toquen.
+  const contacto = contactoPermitido(p.url_contacto as string | null)
+    ? "Pedir por formulario"
+    : "Escribir por WhatsApp";
+
+  const [nombre, ...resto] = tituloBase(p.titulo as string).split(" — ");
+  // Va en la barra del celular: el precio solo no dice que es el de un talle.
+  const eleccion = [
+    p.talle && `${meta?.talle === "cable" ? "" : "Talle "}${mostrarTalle(p.talle as string)}`,
+    p.mano && p.mano !== "indistinto" && MANOS[p.mano as keyof typeof MANOS].toLowerCase(),
+  ]
+    .filter(Boolean)
+    .join(" ");
+  // Una fila de talles sólo si hay entre qué elegir.
+  const hayVariantes = !vendida && variantes.length > 1;
+
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLd(datosEstructurados) }}
       />
-      <div className="grid md:grid-cols-2 gap-8">
-        <div className="space-y-3">
-          {fotos.length > 0 ? (
-            fotos.map((f) => (
-              <div
-                key={f.path}
-                className="relative aspect-4/3 rounded-xl overflow-hidden bg-fondo-sutil"
-              >
-                <Image
-                  src={urlFoto(f.path)}
-                  alt={p.titulo as string}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                  className="object-cover"
-                />
-              </div>
-            ))
-          ) : (
-            <div className="aspect-4/3 rounded-xl bg-fondo-sutil grid place-items-center text-texto-suave">
-              Sin fotos
+
+      <div className="sobre-album bg-album text-white">
+        <div className="mx-auto max-w-6xl px-4 pt-4 md:pt-8 pb-10 md:pb-14">
+          <Link
+            href="/"
+            className="min-h-11 inline-flex items-center font-bold underline decoration-2 underline-offset-4"
+          >
+            Ver todo lo publicado
+          </Link>
+
+          <div className="mt-2 grid md:grid-cols-[1.1fr_1fr] gap-6 md:gap-12 md:items-start">
+            <div className="rounded-3xl bg-figurita text-tinta p-2.5 sm:p-4">
+              {fotos.length > 0 ? (
+                // Se pasan con el dedo o con las flechas del teclado, sin
+                // JavaScript: es un listado que se desliza.
+                <div
+                  className="flex gap-3 overflow-x-auto snap-x snap-mandatory rounded-2xl"
+                  {...(fotos.length > 1 && {
+                    tabIndex: 0,
+                    role: "region",
+                    "aria-label": `${fotos.length} fotos`,
+                  })}
+                >
+                  {fotos.map((f, i) => (
+                    <div
+                      key={f.path}
+                      className="relative aspect-[4/3] md:aspect-square w-full shrink-0 snap-center overflow-hidden rounded-2xl bg-white"
+                    >
+                      <Image
+                        src={urlFoto(f.path)}
+                        alt={
+                          fotos.length > 1
+                            ? `${p.titulo as string}, foto ${i + 1}`
+                            : (p.titulo as string)
+                        }
+                        fill
+                        loading={i === 0 ? "eager" : "lazy"}
+                        sizes="(max-width: 768px) 100vw, 600px"
+                        className="object-contain"
+                      />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="aspect-square rounded-2xl bg-figurita-foto grid place-items-center text-tinta-suave">
+                  Sin fotos
+                </div>
+              )}
+              {fotos.length > 1 && (
+                <p className="pt-2.5 text-center text-sm text-tinta-suave">
+                  {fotos.length} fotos, deslizá para verlas
+                </p>
+              )}
             </div>
-          )}
-        </div>
 
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {p.titulo as string}
-          </h1>
+            <div className="md:pt-4">
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black leading-[0.97] tracking-[-0.03em] text-balance">
+                {nombre}
+              </h1>
+              <p className="mt-3 text-lg">
+                {[ESTADOS[p.estado as keyof typeof ESTADOS], ...resto].join(", ")}
+              </p>
 
-          <div className="mt-4">
-            <Precio
-              monto={p.monto as number}
-              monedaBase={p.moneda_base as string}
-              cotizacion={cotizacion}
-              grande
-            />
+              <p className="mt-6 text-4xl font-extrabold tabular-nums">{principal}</p>
+              {equivalente && (
+                <p className="mt-1 tabular-nums">
+                  ≈ {equivalente}
+                  {precio.cotizacion ? ` · ${leyendaCotizacion(precio.cotizacion)}` : ""}
+                </p>
+              )}
+
+              {hayVariantes && (
+                <div className="mt-6">
+                  <h2 className="font-bold">Elegí la tuya</h2>
+                  <ul className="mt-2.5 flex flex-wrap gap-2">
+                    {variantes.map((v) => {
+                      const esta = v.id === p.id;
+                      const mano =
+                        v.mano && v.mano !== "indistinto"
+                          ? MANOS[v.mano as keyof typeof MANOS].toLowerCase()
+                          : null;
+                      return (
+                        <li key={v.id}>
+                          <Link
+                            href={`/p/${v.id}`}
+                            scroll={false}
+                            aria-current={esta ? "true" : undefined}
+                            className={`min-h-12 flex flex-col justify-center rounded-xl px-4 py-1.5 leading-tight ${
+                              esta
+                                ? "bg-amarillo text-tinta"
+                                : "bg-album-hondo text-white hover:bg-white hover:text-tinta"
+                            }`}
+                          >
+                            <span className="font-extrabold">
+                              {[v.talle && mostrarTalle(v.talle), mano]
+                                .filter(Boolean)
+                                .join(" ") || "Sin talle"}
+                            </span>
+                            <span className="text-sm tabular-nums">
+                              {v.moneda_base === "USD"
+                                ? formatearUSD(v.monto)
+                                : formatearARS(v.monto)}
+                            </span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+
+              {vendida ? (
+                <p className="mt-7 rounded-2xl bg-album-hondo px-5 py-4 text-lg font-bold">
+                  Esta publicación ya no está disponible.
+                </p>
+              ) : (
+                <div className="mt-7">
+                  {/* Vuelve así desde /r/[id] cuando no hay a quién escribirle. */}
+                  {error === "sin_contacto" && (
+                    <p role="alert" className="mb-4 rounded-2xl bg-white text-tinta px-5 py-4 font-medium">
+                      No pudimos abrir el contacto de esta publicación. Probá
+                      de nuevo en un rato.
+                    </p>
+                  )}
+                  <a
+                    href={`/r/${p.id}`}
+                    className="max-md:hidden min-h-14 flex items-center justify-center rounded-full bg-amarillo text-tinta text-lg font-extrabold px-6 hover:bg-white"
+                  >
+                    {contacto}
+                  </a>
+                  <p className="md:mt-3.5 leading-snug max-w-[42ch]">
+                    Arreglás directo con quien lo vende. Esgrimarket no cobra
+                    comisión ni maneja la plata.
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
-
-          {vendida ? (
-            <p className="mt-6 rounded-lg border border-borde bg-fondo-sutil px-4 py-3 text-center text-texto-suave">
-              Esta publicación ya no está disponible.
-            </p>
-          ) : (
-            <a
-              href={`/r/${p.id}`}
-              className="mt-6 flex items-center justify-center gap-2 w-full rounded-lg bg-precio text-white font-medium py-3 hover:opacity-90"
-            >
-              {/* Lo que se encarga no se consulta por WhatsApp: va al
-                  formulario de pedido, y el botón tiene que decirlo antes
-                  de que lo toquen. */}
-              {contactoPermitido(p.url_contacto as string | null)
-                ? "Pedir por formulario"
-                : "Contactar por WhatsApp"}
-            </a>
-          )}
-
-          <dl className="mt-8 text-sm">
-            <Dato nombre="Qué es" valor={meta?.label} />
-            <Dato
-              nombre="Sirve para"
-              valor={
-                armas.length === 3
-                  ? "Las tres armas"
-                  : armas.map((a) => ARMAS[a as keyof typeof ARMAS]).join(", ")
-              }
-            />
-            <Dato
-              nombre="Eléctrica"
-              valor={
-                p.es_electrica === null ? null : (p.es_electrica as boolean) ? "Sí" : "No"
-              }
-            />
-            <Dato
-              nombre={meta?.talle === "cable" ? "Largo" : "Talle"}
-              valor={p.talle as string}
-            />
-            <Dato
-              nombre="Empuñadura"
-              valor={
-                p.empunadura
-                  ? EMPUNADURAS[p.empunadura as keyof typeof EMPUNADURAS]
-                  : null
-              }
-            />
-            <Dato
-              nombre="Protección"
-              valor={
-                p.nivel_proteccion && p.nivel_proteccion !== "no_aplica"
-                  ? NIVELES_PROTECCION[
-                      p.nivel_proteccion as keyof typeof NIVELES_PROTECCION
-                    ]
-                  : null
-              }
-            />
-            <Dato
-              nombre="Mano"
-              valor={
-                p.mano && p.mano !== "indistinto"
-                  ? MANOS[p.mano as keyof typeof MANOS]
-                  : null
-              }
-            />
-            <Dato nombre="Marca" valor={p.marca as string} />
-            <Dato nombre="Año" valor={p.anio as number} />
-            <Dato
-              nombre="Estado"
-              valor={ESTADOS[p.estado as keyof typeof ESTADOS]}
-            />
-            <Dato
-              nombre="Disponibles"
-              valor={(p.unidades as number) > 1 ? `${p.unidades} unidades` : null}
-            />
-            <Dato
-              nombre={(p.zonas as string[]).length > 1 ? "Se entrega en" : "Zona"}
-              valor={etiquetaZonas(p.zonas as string[], p.barrio as string | null)}
-            />
-            <Dato
-              nombre="Se entrega en"
-              valor={sala ? sala.nombre : null}
-            />
-          </dl>
-
-          {(p.descripcion as string) && (
-            <p className="mt-6 whitespace-pre-line text-texto-suave">
-              {p.descripcion as string}
-            </p>
-          )}
         </div>
       </div>
-    </div>
+
+      <div className="mx-auto max-w-6xl px-4 py-10 grid md:grid-cols-[1.1fr_1fr] gap-8 md:gap-12">
+        <section>
+          <h2 className="text-2xl font-extrabold tracking-tight">Los datos</h2>
+          <dl className="mt-3">
+          <Dato nombre="Qué es" valor={meta?.label} />
+          <Dato
+            nombre="Sirve para"
+            valor={
+              armas.length === 3
+                ? "Las tres armas"
+                : armas.map((a) => ARMAS[a as keyof typeof ARMAS]).join(", ")
+            }
+          />
+          <Dato
+            nombre="Eléctrica"
+            valor={
+              p.es_electrica === null ? null : (p.es_electrica as boolean) ? "Sí" : "No"
+            }
+          />
+          <Dato
+            nombre={meta?.talle === "cable" ? "Largo" : "Talle"}
+            valor={p.talle ? mostrarTalle(p.talle as string) : null}
+          />
+          <Dato
+            nombre="Empuñadura"
+            valor={
+              p.empunadura
+                ? EMPUNADURAS[p.empunadura as keyof typeof EMPUNADURAS]
+                : null
+            }
+          />
+          <Dato
+            nombre="Protección"
+            valor={
+              p.nivel_proteccion && p.nivel_proteccion !== "no_aplica"
+                ? NIVELES_PROTECCION[
+                    p.nivel_proteccion as keyof typeof NIVELES_PROTECCION
+                  ]
+                : null
+            }
+          />
+          <Dato
+            nombre="Mano"
+            valor={
+              p.mano && p.mano !== "indistinto"
+                ? MANOS[p.mano as keyof typeof MANOS]
+                : null
+            }
+          />
+          <Dato nombre="Marca" valor={p.marca as string} />
+          <Dato nombre="Año" valor={p.anio as number} />
+          <Dato
+            nombre="Estado"
+            valor={ESTADOS[p.estado as keyof typeof ESTADOS]}
+          />
+          <Dato
+            nombre="Disponibles"
+            valor={(p.unidades as number) > 1 ? `${p.unidades} unidades` : null}
+          />
+          <Dato
+            nombre="Zona de entrega"
+            valor={etiquetaZonas(p.zonas as string[], p.barrio as string | null)}
+          />
+          <Dato
+            nombre="Se retira en"
+            valor={sala ? sala.nombre : null}
+          />
+          </dl>
+        </section>
+
+        {(p.descripcion as string) && (
+          <section>
+            <h2 className="text-2xl font-extrabold tracking-tight">Lo que cuenta quien lo vende</h2>
+            <p className="mt-4 whitespace-pre-line max-w-[62ch] leading-relaxed">
+              {p.descripcion as string}
+            </p>
+          </section>
+        )}
+      </div>
+
+      {otras.length > 0 && (
+        <section
+          className="hasta-el-pie sobre-album bg-album text-white"
+        >
+          <div className="mx-auto max-w-6xl px-4 py-10 md:py-14">
+            <h2 className="text-3xl sm:text-4xl font-black tracking-[-0.02em]">
+              Para completar el equipo
+            </h2>
+            <ul className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
+              {otras.map((grupo) => (
+                <li key={grupo[0].id} className="grid">
+                  <TarjetaPublicacion grupo={grupo} cotizacion={cotizacion} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {/* En el celular el botón no se va de la pantalla: la ficha es larga y
+          el que se decide abajo no tiene que volver a subir. */}
+      {!vendida && (
+        <div className="barra-contacto sobre-album md:hidden fixed inset-x-0 bottom-0 z-30 bg-album-hondo text-white px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] flex items-center gap-4">
+          <p className="whitespace-nowrap leading-tight">
+            <span className="block font-extrabold text-xl tabular-nums">{principal}</span>
+            {hayVariantes && eleccion && <span className="block text-sm">{eleccion}</span>}
+          </p>
+          <a
+            href={`/r/${p.id}`}
+            className="flex-1 min-h-12 flex items-center justify-center rounded-full bg-amarillo text-tinta font-extrabold px-4"
+          >
+            {contacto}
+          </a>
+        </div>
+      )}
+    </>
   );
 }

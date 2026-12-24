@@ -8,8 +8,8 @@ import Link from "next/link";
  * lo es. El que ve que falta algo es el que lo agrega, y la administración
  * sólo aprueba.
  *
- * Va arriba y no al pie, porque un aviso que hay que buscar no cambia lo que
- * hace la gente.
+ * En el mapa va arriba. En la portada va abajo, donde primero está lo que la
+ * gente vino a buscar, y arriba queda un enlace que baja hasta acá.
  */
 export function ComoFunciona({ compacto = false }: { compacto?: boolean }) {
   if (compacto) {
@@ -27,7 +27,7 @@ export function ComoFunciona({ compacto = false }: { compacto?: boolean }) {
   return (
     <section className="rounded-xl border border-acento/40 bg-acento-suave p-4">
       <h2 className="font-semibold">Esto lo mantiene la comunidad</h2>
-      <p className="mt-1.5 text-sm">
+      <p className="mt-1.5 max-w-[70ch]">
         Las salas, los torneos y las fechas los carga la gente que entrena, no
         la administración del sitio. Si ves que falta tu sala o un torneo,{" "}
         <strong>agregalo vos</strong> — no hace falta pedirle permiso a nadie.
@@ -36,19 +36,19 @@ export function ComoFunciona({ compacto = false }: { compacto?: boolean }) {
       <div className="mt-3 flex flex-wrap gap-2">
         <Link
           href="/salas/proponer"
-          className="rounded-lg bg-acento text-acento-texto text-sm font-medium px-3 py-1.5 hover:opacity-90"
+          className="rounded-lg bg-acento text-acento-texto font-medium px-4 min-h-11 flex items-center hover:opacity-90"
         >
           Agregar una sala
         </Link>
         <Link
           href="/torneos/proponer"
-          className="rounded-lg bg-acento text-acento-texto text-sm font-medium px-3 py-1.5 hover:opacity-90"
+          className="rounded-lg bg-acento text-acento-texto font-medium px-4 min-h-11 flex items-center hover:opacity-90"
         >
           Agregar un torneo
         </Link>
         <Link
           href="/como-funciona"
-          className="rounded-lg border border-acento px-3 py-1.5 text-sm text-acento hover:bg-acento/10"
+          className="rounded-lg border border-acento px-4 min-h-11 flex items-center text-acento hover:bg-acento/10"
         >
           Cómo funciona
         </Link>

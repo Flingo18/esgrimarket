@@ -10,7 +10,7 @@ import { usePathname } from "next/navigation";
  * sólo se puede del lado del cliente, y el encabezado consulta la sesión en
  * el servidor. Separarlos deja que cada parte haga lo suyo.
  *
- * Marcado por color, grosor y una línea abajo: el color solo no alcanza para
+ * Marcado por fondo, color y grosor: el color solo no alcanza para
  * quien no lo distingue, y `aria-current` se lo dice a los lectores de
  * pantalla, que no ven ninguna de las tres cosas.
  */
@@ -34,13 +34,10 @@ export function EnlaceSeccion({
       href={href}
       aria-current={activa ? "page" : undefined}
       className={
-        // `self-stretch` lo estira a la altura del encabezado para que la
-        // línea de abajo caiga justo sobre su borde, y `-mb-px` la monta
-        // encima en lugar de dejar dos líneas pegadas.
-        `text-sm self-stretch flex items-center border-b-2 -mb-px ${
+        `text-[0.95rem] min-h-10 flex items-center rounded-full px-3.5 ${
           activa
-            ? "border-acento text-texto font-medium"
-            : "border-transparent text-texto-suave hover:text-texto"
+            ? "bg-white text-tinta font-bold"
+            : "text-white font-medium hover:bg-album-hondo"
         } ` + className
       }
     >

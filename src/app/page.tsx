@@ -2,12 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Filtros } from "@/components/filtros";
-import { TarjetaPublicacion } from "@/components/tarjeta-publicacion";
+import { Hueco, TarjetaPublicacion } from "@/components/tarjeta-publicacion";
 import { ComoFunciona } from "@/components/como-funciona";
 import { TorneosProximos } from "@/components/torneos-proximos";
+import { agrupar, esLaBuscada, piezasQueFaltan, primeroLoBasico } from "@/lib/agrupar";
 import { obtenerCotizacion } from "@/lib/dolar";
-import { listarPublicaciones, type Filtros as TipoFiltros } from "@/lib/publicaciones";
-import type { Arma, Categoria, Mano } from "@/lib/taxonomy";
+import { LIMITE_LISTADO, listarPublicaciones, type Filtros as TipoFiltros } from "@/lib/publicaciones";
+import { ZONAS } from "@/lib/geo";
+import { ARMAS, CATEGORIAS, MANOS } from "@/lib/taxonomy";
+
+const ORDENES = { reciente: 1, barato: 1, caro: 1 };
 
 // Propio y no heredado: el inicio es el inicio, el resto no lo es.
 export const metadata: Metadata = {
@@ -22,101 +26,180 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
     return typeof v === "string" && v ? v : undefined;
   };
 
+  // Un valor que no existe se ignora: si llegara a la consulta, un enlace mal
+  // copiado diría "no hay nada" cuando sí hay.
+  const elegido = <T extends object>(k: string, opciones: T) => {
+    const v = leer(k);
+    return v && Object.hasOwn(opciones, v) ? (v as keyof T & string) : undefined;
+  };
+
   const filtros: TipoFiltros = {
     texto: leer("q"),
-    categoria: leer("categoria") as Categoria | undefined,
-    arma: leer("arma") as Arma | undefined,
-    mano: leer("mano") as Mano | undefined,
-    zona: leer("zona"),
-    orden: leer("orden") as TipoFiltros["orden"],
+    categoria: elegido("categoria", CATEGORIAS),
+    arma: elegido("arma", ARMAS),
+    mano: elegido("mano", MANOS),
+    zona: elegido("zona", ZONAS),
+    orden: elegido("orden", ORDENES),
   };
 
   // En paralelo: la cotización no depende del listado y esperarlas en serie
   // sumaría medio segundo a cada carga.
-  const [publicaciones, cotizacion] = await Promise.all([
+  const [listado, cotizacion] = await Promise.all([
     listarPublicaciones(filtros),
     obtenerCotizacion(),
   ]);
 
-  const hayFiltros = Object.values(filtros).some(Boolean);
+  const fallo = listado === null;
+  const publicaciones = listado ?? [];
+  const hayFiltros = Object.entries(filtros).some(([k, v]) => v && k !== "orden");
+
+  // Sin orden elegido va primero lo que se compra quien arranca, y no el
+  // último tornillo publicado.
+  const grupos = agrupar(
+    filtros.orden ? publicaciones : primeroLoBasico(publicaciones),
+  );
+
+  // Con la lista cortada o la consulta caída no se sabe qué falta. Y buscando
+  // por texto va sólo el hueco de lo que se buscó: quien escribe "carretel" no
+  // está armando su primer equipo.
+  const { texto } = filtros;
+  const faltan =
+    fallo || filtros.orden || publicaciones.length >= LIMITE_LISTADO
+      ? []
+      : piezasQueFaltan(publicaciones, filtros.categoria).filter(
+          (pieza) => !texto || esLaBuscada(pieza, texto),
+        );
+
+  const casillas: React.ReactNode[] = grupos.map((grupo, i) => (
+    <li key={grupo[0].id} className="grid">
+      <TarjetaPublicacion grupo={grupo} cotizacion={cotizacion} prioridad={i < 4} />
+    </li>
+  ));
+  // Repartidos entre las figuritas y no juntos al final, donde no los ve nadie.
+  faltan.forEach((pieza, i) => {
+    casillas.splice(
+      2 + i * 3,
+      0,
+      <li key={pieza.tipo} className="grid">
+        <Hueco pieza={pieza} filtrado={hayFiltros} />
+      </li>,
+    );
+  });
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      {/* Arriba de todo, no al pie: a quien administra el sitio le escriben
-          para pedirle que cargue salas y torneos, y eso pasa porque la página
-          no dice en ningún lado que los carga la comunidad. */}
-      <ComoFunciona />
+    <>
+      <div className="sobre-album bg-album text-white">
+        <div className="mx-auto max-w-[88rem] px-4 lg:px-8 pt-4 lg:pt-8 pb-14 grid gap-7 lg:grid-cols-[21rem_1fr] lg:gap-10">
+          <div className="lg:self-start lg:[@media(min-height:860px)]:sticky lg:top-24 lg:has-[details[open]]:static">
+            <h1 className="text-[2.6rem] sm:text-6xl font-black leading-[0.95] tracking-[-0.03em] text-balance">
+              Armá tu primer equipo de esgrima
+            </h1>
+            <p className="mt-4 mb-5 text-lg leading-snug max-w-[36ch] text-pretty">
+              Nuevo y usado, entre gente que entrena en Argentina. Arreglás
+              directo por WhatsApp.
+            </p>
 
-      <div className="mt-8 mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Equipamiento de esgrima usado en Argentina
-        </h1>
-        <p className="text-texto-suave mt-1">
-          Comprá y vendé entre gente de la comunidad: floretes, espadas, sables,
-          caretas, chaquetillas y cables. El contacto es directo por WhatsApp.
-        </p>
-        <p className="text-sm mt-2">
+            <Filtros
+              valores={{
+                q: leer("q"),
+                categoria: filtros.categoria,
+                arma: filtros.arma,
+                mano: filtros.mano,
+                zona: filtros.zona,
+                orden: filtros.orden,
+              }}
+            />
+
+            <p className="mt-3 max-lg:hidden">
+              <Link
+                href="/comprar-equipamiento-esgrima-argentina"
+                className="font-bold underline decoration-2 underline-offset-4"
+              >
+                Qué necesitás para empezar
+              </Link>
+            </p>
+            <p className="mt-3 max-lg:hidden">
+              ¿Falta tu sala o un torneo?{" "}
+              <a href="#comunidad" className="font-bold underline decoration-2 underline-offset-4">
+                Agregalo vos
+              </a>
+            </p>
+          </div>
+
+          <section aria-labelledby="publicado">
+            <h2
+              id="publicado"
+              className={hayFiltros && grupos.length > 0 ? "mb-4 text-xl font-extrabold" : "sr-only"}
+            >
+              {hayFiltros && grupos.length > 0 ? (
+                <>
+                  {grupos.length === 1 ? "1 producto" : `${grupos.length} productos`} con lo que
+                  elegiste.{" "}
+                  <Link href="/" className="font-bold underline decoration-2 underline-offset-4">
+                    Ver todo
+                  </Link>
+                </>
+              ) : (
+                "Lo que hay publicado"
+              )}
+            </h2>
+            {publicaciones.length === 0 && (
+              <div className="mb-5">
+                <p className="text-2xl font-extrabold">
+                  {fallo
+                    ? "No pudimos cargar las publicaciones"
+                    : hayFiltros
+                      ? "No hay nada con lo que elegiste"
+                      : "Todavía no hay publicaciones"}
+                </p>
+                <p className="mt-1.5 text-lg max-w-[48ch]">
+                  {fallo ? (
+                    "Es un problema nuestro. Volvé a cargar la página en un rato."
+                  ) : hayFiltros ? (
+                    <>
+                      Probá aflojando alguno, o{" "}
+                      <Link href="/" className="font-bold underline underline-offset-4">
+                        mirá todo lo publicado
+                      </Link>
+                      .
+                    </>
+                  ) : (
+                    "Sé el primero. Publicá ese florete que no usás más, esa chaqueta que te quedó chica, o el bolso que juntó polvo todo el año."
+                  )}
+                </p>
+              </div>
+            )}
+
+            {casillas.length > 0 && (
+              <ul className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
+                {casillas}
+              </ul>
+            )}
+          </section>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-6xl px-4 pt-10">
+        <p className="lg:hidden">
           <Link
             href="/comprar-equipamiento-esgrima-argentina"
-            className="text-acento underline"
+            className="text-acento font-bold underline underline-offset-4"
           >
             ¿Estás empezando? Qué necesitás y qué conviene comprar usado
           </Link>
         </p>
+
+        {/* Quien entra a mirar equipamiento se cruza con las fechas que se le
+            vienen encima. */}
+        <TorneosProximos />
+
+        {/* A quien administra le escriben para pedirle que cargue salas y
+            torneos, y eso pasa cuando la página no dice que los carga la
+            comunidad. */}
+        <div id="comunidad" className="mt-8 scroll-mt-32">
+          <ComoFunciona />
+        </div>
       </div>
-
-      {/* Antes del listado: quien entra a mirar equipamiento se cruza con las
-          fechas que se le vienen encima. */}
-      <TorneosProximos />
-
-      <div className="mt-8" />
-
-      <Filtros
-        valores={{
-          q: leer("q"),
-          categoria: leer("categoria"),
-          arma: leer("arma"),
-          mano: leer("mano"),
-          zona: leer("zona"),
-          orden: leer("orden"),
-        }}
-      />
-
-      {publicaciones.length === 0 ? (
-        <div className="mt-16 text-center">
-          {hayFiltros ? (
-            <>
-              <p className="text-lg font-medium">No hay nada con esos filtros</p>
-              <p className="text-texto-suave mt-1">
-                Probá aflojando alguno.{" "}
-                <Link href="/" className="text-acento underline">
-                  Ver todo
-                </Link>
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="text-lg font-medium">Todavía no hay publicaciones</p>
-              <p className="text-texto-suave mt-1 max-w-md mx-auto">
-                Sé el primero. Publicá ese florete que no usás más, esa chaqueta
-                que te quedó chica, o el bolso que juntó polvo todo el año.
-              </p>
-              <Link
-                href="/publicar"
-                className="inline-block mt-6 rounded-lg bg-acento text-acento-texto font-medium px-5 py-2.5 hover:opacity-90"
-              >
-                Publicar algo
-              </Link>
-            </>
-          )}
-        </div>
-      ) : (
-        <div className="mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {publicaciones.map((p) => (
-            <TarjetaPublicacion key={p.id} publicacion={p} cotizacion={cotizacion} />
-          ))}
-        </div>
-      )}
-    </div>
+    </>
   );
 }

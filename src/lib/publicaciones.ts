@@ -1,5 +1,6 @@
 import { crearClienteServidor } from "@/lib/supabase/server";
 
+import { agrupar, type Agrupable } from "./agrupar";
 import type { Arma, Categoria, Mano } from "./taxonomy";
 
 export type Filtros = {
@@ -15,12 +16,16 @@ export type Filtros = {
 /** Lo que necesita una tarjeta del listado. Se piden sólo esas columnas: no
  *  tiene sentido traer la descripción entera de 40 publicaciones. */
 const COLUMNAS_TARJETA =
-  "id, titulo, categoria, tipo, armas_compatibles, es_electrica, talle, mano, " +
+  "id, autor_id, titulo, empunadura, nivel_proteccion, categoria, tipo, armas_compatibles, es_electrica, talle, mano, " +
   "marca, estado, moneda_base, monto, zonas, barrio, es_oficial, unidades, creado_en, " +
-  "fotos(path, orden)";
+  // `inner`: sin foto no se publica, tampoco para quien la cargó.
+  "fotos!inner(path, orden)";
 
 export type PublicacionListada = {
   id: string;
+  autor_id: string;
+  empunadura: string | null;
+  nivel_proteccion: string | null;
   titulo: string;
   categoria: string;
   tipo: string;
@@ -40,17 +45,28 @@ export type PublicacionListada = {
   fotos: { path: string; orden: number }[];
 };
 
+/** Con la lista llena no se sabe qué quedó afuera: ahí no se anuncian huecos. */
+export const LIMITE_LISTADO = 60;
+
+/** Devuelve `null` si la consulta falló: no es lo mismo que "no hay nada". */
 export async function listarPublicaciones(
   filtros: Filtros,
-): Promise<PublicacionListada[]> {
+): Promise<PublicacionListada[] | null> {
   const supabase = await crearClienteServidor();
 
-  // La RLS ya limita a lo activo y no vencido: no hace falta repetirlo acá,
-  // y si se repitiera habría dos lugares que mantener sincronizados.
-  let q = supabase.from("publicaciones").select(COLUMNAS_TARJETA);
+  // La RLS limita a lo vigente para quien visita, pero cada uno ve además lo
+  // suyo vendido o vencido, y un admin ve todo. Este listado es el público:
+  // sin repetirlo acá, un guante ya vendido taparía el hueco del guante.
+  let q = supabase
+    .from("publicaciones")
+    .select(COLUMNAS_TARJETA)
+    .eq("situacion", "activa")
+    .gt("vence_en", new Date().toISOString());
 
   if (filtros.categoria) q = q.eq("categoria", filtros.categoria);
-  if (filtros.mano) q = q.in("mano", [filtros.mano, "indistinto"]);
+  // `null` también entra: el formulario pregunta la mano sólo cuando importa,
+  // así que una careta o un cable no la traen y le sirven a cualquiera.
+  if (filtros.mano) q = q.or(`mano.is.null,mano.in.(${filtros.mano},indistinto)`);
   // `contains` sobre el arreglo, igual que con las armas: trae todo lo que se
   // entregue en esa zona, aunque además se entregue en otras.
   if (filtros.zona) q = q.contains("zonas", [filtros.zona]);
@@ -74,18 +90,18 @@ export async function listarPublicaciones(
   else if (filtros.orden === "caro") q = q.order("monto", { ascending: false });
   else q = q.order("creado_en", { ascending: false });
 
-  const { data, error } = await q.limit(60);
+  const { data, error } = await q.limit(LIMITE_LISTADO);
 
   if (error) {
     console.error("Error listando publicaciones:", error.message);
-    return [];
+    return null;
   }
 
   const lista = (data ?? []) as unknown as PublicacionListada[];
 
   // Si la persona eligió un orden, es porque quiere ese orden: meterle algo
   // arriba a la fuerza sería contestarle otra cosa de la que preguntó.
-  if (filtros.orden === "barato" || filtros.orden === "caro") return lista;
+  if (filtros.orden) return lista;
 
   return conDestacadas(lista);
 }
@@ -118,6 +134,23 @@ function conDestacadas(lista: PublicacionListada[]): PublicacionListada[] {
 
   const arriba = new Set(elegidas.map((p) => p.id));
   return [...elegidas, ...lista.filter((p) => !arriba.has(p.id))];
+}
+
+/** Los otros talles y manos de lo mismo, incluida la propia publicación. */
+export async function listarVariantes(p: Agrupable): Promise<PublicacionListada[]> {
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase
+    .from("publicaciones")
+    .select(COLUMNAS_TARJETA)
+    .eq("autor_id", p.autor_id)
+    .eq("categoria", p.categoria)
+    .eq("tipo", p.tipo)
+    .eq("situacion", "activa")
+    .gt("vence_en", new Date().toISOString())
+    .limit(LIMITE_LISTADO);
+
+  const lista = (data ?? []) as unknown as PublicacionListada[];
+  return agrupar(lista).find((g) => g.some((x) => x.id === p.id)) ?? [];
 }
 
 /** URL pública de una foto del bucket. */

@@ -23,7 +23,9 @@ export default async function PaginaIngresar({ searchParams }: PageProps<"/ingre
     <div className="mx-auto max-w-md px-4 py-16">
       <h1 className="text-2xl font-semibold tracking-tight">Ingresá a tu cuenta</h1>
       <p className="mt-2 text-texto-suave">
-        Te mandamos un código por mail. No hace falta contraseña.
+        {destino?.startsWith("/publicar")
+          ? "Para vender necesitás una cuenta. Publicar es gratis: entrás con un código que te mandamos por mail y seguís con tu publicación."
+          : "Te mandamos un código por mail. No hace falta contraseña."}
       </p>
 
       {mensaje && (

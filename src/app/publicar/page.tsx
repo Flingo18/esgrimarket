@@ -1,19 +1,29 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { piezaDesdeURL } from "@/lib/agrupar";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 import { FormularioPublicar } from "./formulario";
 
 export const metadata: Metadata = { title: "Publicar" };
 
-export default async function PaginaPublicar() {
+export default async function PaginaPublicar({ searchParams }: PageProps<"/publicar">) {
+  const { categoria, tipo } = await searchParams;
+  // Quien viene de un hueco del álbum ya dijo qué tiene.
+  const pieza = piezaDesdeURL(categoria, tipo);
+
   const supabase = await crearClienteServidor();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/ingresar");
+  if (!user) {
+    const destino = pieza
+      ? `/publicar?categoria=${pieza.categoria}&tipo=${pieza.tipo}`
+      : "/publicar";
+    redirect(`/ingresar?next=${encodeURIComponent(destino)}`);
+  }
 
   // El teléfono se pide una sola vez: si ya está, el formulario lo muestra
   // cargado y la persona no lo vuelve a escribir en cada publicación.
@@ -60,6 +70,7 @@ export default async function PaginaPublicar() {
         <FormularioPublicar
           telefonoGuardado={perfil?.telefono_visible ?? ""}
           salas={salas ?? []}
+          pieza={pieza}
           puedeCargarStock={puedeStock ?? false}
           esAdmin={esAdmin ?? false}
           zonasDelPerfil={perfil?.zonas_entrega ?? []}

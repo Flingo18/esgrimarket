@@ -44,21 +44,21 @@ export async function Encabezado() {
   const pendientes = user ? await porAvalar(supabase, user.id) : 0;
 
   return (
-    <header className="border-b border-borde sticky top-0 z-40 bg-fondo/90 backdrop-blur">
+    <header className="sobre-album sticky top-0 z-40 bg-album text-white">
       {/* En el celular van dos renglones: las secciones no entran al lado del
           logo y empujaban toda la página más ancha que la pantalla. */}
-      <div className="mx-auto max-w-6xl px-4 flex flex-wrap sm:flex-nowrap items-center gap-x-4">
+      <div className="mx-auto max-w-[88rem] px-4 lg:px-8 flex flex-wrap sm:flex-nowrap items-center gap-x-2 sm:gap-x-4">
         <Link
           href="/"
-          className="h-12 sm:h-14 flex items-center gap-2 font-semibold tracking-tight text-lg shrink-0"
+          className="h-14 sm:h-[4.5rem] flex items-center gap-2 font-extrabold tracking-tight text-xl max-[359px]:text-lg sm:text-2xl shrink-0"
         >
-          <Logo className="size-7 text-acento" />
+          <Logo className="size-7 sm:size-8 max-[359px]:hidden" />
           Esgrimarket
         </Link>
 
         <nav
           aria-label="Secciones"
-          className="order-last sm:order-none w-full sm:w-auto sm:flex-1 min-w-0 h-10 sm:h-14 flex gap-4 overflow-x-auto overflow-y-hidden whitespace-nowrap"
+          className="order-last sm:order-none -mx-4 px-2.5 sm:mx-0 sm:px-0 w-[calc(100%+2rem)] sm:w-auto sm:flex-1 min-w-0 pb-2 sm:pb-0 h-12 sm:h-[4.5rem] flex items-center gap-0.5 overflow-x-auto overflow-y-hidden whitespace-nowrap"
         >
           {/* El logo ya lleva al inicio, pero eso hay que saberlo. Un enlace
               que dice a dónde va no obliga a adivinar. */}
@@ -80,7 +80,7 @@ export async function Encabezado() {
               <EnlaceSeccion href="/correcciones" className="hidden sm:flex">
                 Correcciones
                 {pendientes > 0 && (
-                  <span className="ml-1 rounded-full bg-acento text-acento-texto text-xs px-1.5">
+                  <span className="ml-1 rounded-full bg-amarillo text-tinta font-bold text-xs px-1.5">
                     {pendientes}
                   </span>
                 )}
@@ -91,31 +91,42 @@ export async function Encabezado() {
           )}
         </nav>
 
-        <div className="ml-auto flex shrink-0 items-center gap-4">
+        <div className="ml-auto flex shrink-0 items-center gap-3 max-[359px]:gap-2 sm:gap-4">
           {user ? (
             <>
               <Link
                 href="/publicar"
-                className="text-sm font-medium rounded-lg px-3 py-1.5 bg-acento text-acento-texto hover:opacity-90"
+                className="min-h-11 flex items-center rounded-full px-5 max-[359px]:px-4 bg-amarillo text-tinta font-extrabold hover:bg-white"
               >
-                Publicar
+                Vender
               </Link>
               <form action={cerrarSesion}>
                 <button
                   type="submit"
-                  className="text-sm text-texto-suave hover:text-texto"
+                  className="min-h-11 text-[0.95rem] font-medium hover:underline underline-offset-4"
                 >
                   Salir
                 </button>
               </form>
             </>
           ) : (
-            <Link
-              href="/ingresar"
-              className="text-sm font-medium rounded-lg px-3 py-1.5 bg-acento text-acento-texto hover:opacity-90"
-            >
-              Ingresar
-            </Link>
+            <>
+              <Link
+                href="/ingresar"
+                className="min-h-11 flex items-center text-[0.95rem] font-medium hover:underline underline-offset-4"
+              >
+                Ingresar
+              </Link>
+              {/* A la vista también sin cuenta: si sólo aparece después de
+                  entrar, quien tiene algo para vender no se entera de que
+                  acá se puede. */}
+              <Link
+                href="/publicar"
+                className="min-h-11 flex items-center rounded-full px-5 max-[359px]:px-4 bg-amarillo text-tinta font-extrabold hover:bg-white"
+              >
+                Vender
+              </Link>
+            </>
           )}
         </div>
       </div>
