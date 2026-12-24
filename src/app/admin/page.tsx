@@ -208,6 +208,13 @@ export default async function PaginaAdmin({ searchParams }: PageProps<"/admin">)
             )}
           </Link>
         ))}
+        {/* Página aparte: tiene sus propias consultas y no hace falta cargarlas acá. */}
+        <Link
+          href="/admin/desafios"
+          className="-mb-px rounded-t-lg border-b-2 border-transparent px-3 py-2 text-sm text-texto-suave hover:text-texto"
+        >
+          Desafíos
+        </Link>
       </nav>
 
       {typeof resultadoTorneo === "string" && (

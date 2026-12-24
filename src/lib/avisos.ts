@@ -264,3 +264,24 @@ Podés dejar de recibir estos avisos desde tu cuenta en Esgrimarket.`;
 
   return (await mandar({ para: a.para, asunto, texto, html })).ok;
 }
+
+/** Una novedad de un desafío: el texto es una sola frase y va también de asunto. */
+export async function avisarDesafio(a: { para: string; texto: string; url: string }): Promise<Envio> {
+  const html = `<div style="font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#14181d">
+  <p style="font-size:15px;margin:0 0 20px">${esc(a.texto)}</p>
+  <p style="margin:0 0 24px">
+    <a href="${esc(a.url)}" style="background:#0b6bcb;color:#fff;text-decoration:none;padding:10px 20px;border-radius:8px;display:inline-block;font-weight:500">Ver el desafío</a>
+  </p>
+  <p style="font-size:13px;color:#5b6672;border-top:1px solid #e2e6ea;padding-top:16px;margin:0">
+    Recibís esto porque participás de los desafíos de Esgrimarket.
+  </p>
+</div>`;
+
+  return mandar({
+    para: a.para,
+    // Hasta el primer punto: lo que pasó, sin las instrucciones.
+    asunto: a.texto.split(/[.] /)[0].replace(/[.]$/, ""),
+    texto: `${a.texto}\n\n${a.url}\n\nRecibís esto porque participás de los desafíos de Esgrimarket.`,
+    html,
+  });
+}

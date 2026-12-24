@@ -26,7 +26,7 @@ export default function PaginaPrivacidad() {
         Política de privacidad
       </h1>
       <p className="mt-1 text-sm text-texto-suave">
-        Última actualización: 19 de octubre de 2026
+        Última actualización: 24 de diciembre de 2026
       </p>
 
       <p className="mt-6 text-texto-suave">
@@ -65,6 +65,33 @@ export default function PaginaPrivacidad() {
         </p>
       </Seccion>
 
+      <Seccion titulo="Si participás de los desafíos">
+        <p>
+          Es optativo y te registrás aparte. Guardamos tu{" "}
+          <strong className="text-texto">nombre y apellido</strong>, tu{" "}
+          <strong className="text-texto">fecha de nacimiento</strong>, tus armas,
+          tu sala, y los desafíos, resultados y reseñas.
+        </p>
+        <p>
+          En el ranking, que es público, se ven el nombre, la sala, el arma y
+          los puntos. La fecha de nacimiento no la ve nadie: sirve para calcular
+          la categoría. Tu teléfono lo ve solo tu rival, y recién cuando el
+          desafío se acepta.
+        </p>
+        <p>
+          <strong className="text-texto">Los menores de 18</strong> no se pueden
+          registrar solos: los registra y aprueba su madre, padre o tutor desde
+          su propia cuenta, y guardamos quién lo aprobó y cuándo. Del menor se
+          muestra solo el nombre con la inicial del apellido, el contacto es
+          siempre el del adulto, y ningún adulto puede buscarlo ni desafiarlo.
+        </p>
+        <p>
+          Podés dar de baja a un esgrimista cuando quieras: se borran su nombre,
+          su fecha de nacimiento y sus datos. Queda el resultado sin nombre, para
+          que el rival no pierda sus puntos.
+        </p>
+      </Seccion>
+
       <Seccion titulo="La ubicación es aproximada a propósito">
         <p>
           Si marcás dónde se retira algo, tu dispositivo{" "}
@@ -97,6 +124,9 @@ export default function PaginaPrivacidad() {
           Si no querés que te mida, podés usar el modo privado del navegador o
           activar &ldquo;No rastrear&rdquo;, y cualquier bloqueador de rastreo
           lo frena.
+        </p>
+        <p>
+          En las pantallas de los desafíos le pedimos que tape todos los textos.
         </p>
       </Seccion>
 
