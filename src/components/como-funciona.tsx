@@ -17,7 +17,7 @@ export function ComoFunciona({ compacto = false }: { compacto?: boolean }) {
       <p className="text-sm text-texto-suave">
         Esto lo carga la comunidad, no la administración. Si ves que falta algo,
         agregalo vos: se publica cuando lo aprueban.{" "}
-        <Link href="/como-funciona" className="text-acento underline">
+        <Link href="/como-funciona" className="text-enlace underline">
           Cómo funciona
         </Link>
       </p>

@@ -6,11 +6,38 @@ import { ModalTorneo, type TorneoDetalle } from "./modal-torneo";
 import type { CorreccionConCambios } from "@/lib/correcciones";
 import { ARMAS } from "@/lib/taxonomy";
 import {
-  colorFederacion,
   diasHasta,
   nombreOrganizador,
+  partes,
   rangoDeFechas,
 } from "@/lib/torneos";
+
+const MES_CORTO = [
+  "ene", "feb", "mar", "abr", "may", "jun",
+  "jul", "ago", "sep", "oct", "nov", "dic",
+];
+
+/** El día, en grande, donde la figurita de un producto lleva la foto. */
+function Fecha({ inicio }: { inicio: string | null }) {
+  const caja =
+    "grid size-20 shrink-0 content-center justify-items-center rounded-lg text-center sm:size-24";
+  if (!inicio) {
+    return (
+      <span aria-hidden="true" className={`${caja} border-[3px] border-dashed border-borde text-sm text-texto-suave`}>
+        Sin fecha
+      </span>
+    );
+  }
+  const { dia, mes } = partes(inicio);
+  return (
+    <span aria-hidden="true" className={`${caja} bg-figurita-foto`}>
+      <span className="text-4xl sm:text-5xl font-black leading-none tracking-[-0.03em] tabular-nums">
+        {dia}
+      </span>
+      <span className="mt-1 font-bold leading-none">{MES_CORTO[mes]}</span>
+    </span>
+  );
+}
 
 /**
  * Listado de torneos. Abre la misma ficha que el calendario, para que tocar
@@ -32,67 +59,64 @@ export function ListaTorneos({
 
   return (
     <>
-      <ul className="mt-3 space-y-3">
+      <ul className="mt-4 grid gap-3 sm:gap-5 lg:grid-cols-2">
         {torneos.map((t) => {
           const dias = t.cierre_inscripcion ? diasHasta(t.cierre_inscripcion) : null;
           const pendientes = correcciones?.get(t.id)?.length ?? 0;
           return (
-            <li key={t.id}>
+            <li key={t.id} className="grid">
               <button
                 type="button"
                 onClick={() => setAbiertoId(t.id)}
-                className="w-full text-left rounded-xl border border-borde bg-fondo-elevado p-4 hover:border-acento"
+                className="papel figurita flex w-full items-start gap-3 rounded-2xl p-2.5 pr-4 text-left sm:gap-4"
               >
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`text-xs rounded-md px-2 py-0.5 font-medium ${colorFederacion(
-                      t.federacion,
-                    )}`}
-                  >
-                    {nombreOrganizador(t.federacion, t.salas?.nombre)}
+                <Fecha inicio={t.fecha_inicio} />
+
+                <span className="min-w-0 flex-1 py-1">
+                  <span className="block text-lg sm:text-xl font-extrabold leading-[1.12] text-balance">
+                    {t.nombre}
                   </span>
-                  {t.fecha_inicio && (
-                    <span className="text-sm font-medium">
-                      {rangoDeFechas(t.fecha_inicio, t.fecha_fin)}
+                  <span className="mt-1.5 block font-bold">
+                    {t.fecha_inicio
+                      ? rangoDeFechas(t.fecha_inicio, t.fecha_fin)
+                      : "Fecha a confirmar"}
+                  </span>
+                  <span className="block text-sm text-texto-suave">
+                    {[nombreOrganizador(t.federacion, t.salas?.nombre), t.lugar]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                  {t.armas && t.armas.length > 0 && (
+                    <span className="mt-1 block text-sm">
+                      {t.armas.map((a) => ARMAS[a as keyof typeof ARMAS] ?? a).join(", ")}
+                    </span>
+                  )}
+                  {t.categorias && t.categorias.length > 0 && (
+                    <span className="mt-1 block text-sm text-texto-suave">
+                      {t.categorias.map((c) => c.nombre).join(", ")}
+                    </span>
+                  )}
+                  {dias !== null && (
+                    <span
+                      className={`mt-1.5 block text-sm ${
+                        dias >= 0 && dias <= 10 ? "font-bold text-alerta" : "text-texto-suave"
+                      }`}
+                    >
+                      {dias < 0
+                        ? "Inscripción cerrada"
+                        : dias === 0
+                          ? "La inscripción cierra hoy"
+                          : `Cierra la inscripción en ${dias} ${dias === 1 ? "día" : "días"}`}
                     </span>
                   )}
                   {pendientes > 0 && (
-                    <span className="text-xs rounded-md px-2 py-0.5 font-medium border border-acento text-acento">
+                    <span className="mt-1.5 block text-sm font-bold text-enlace">
                       {pendientes === 1
                         ? "1 corrección propuesta"
                         : `${pendientes} correcciones propuestas`}
                     </span>
                   )}
-                </div>
-
-                <p className="mt-1.5 font-medium leading-snug">{t.nombre}</p>
-                {t.lugar && <p className="text-sm text-texto-suave">{t.lugar}</p>}
-
-                {t.armas && t.armas.length > 0 && (
-                  <p className="mt-1 text-sm">
-                    {t.armas.map((a) => ARMAS[a as keyof typeof ARMAS] ?? a).join(" · ")}
-                  </p>
-                )}
-
-                {t.categorias && t.categorias.length > 0 && (
-                  <p className="mt-1 text-xs text-texto-suave">
-                    {t.categorias.map((c) => c.nombre).join(" · ")}
-                  </p>
-                )}
-
-                {dias !== null && (
-                  <p
-                    className={`text-sm mt-1 ${
-                      dias >= 0 && dias <= 10 ? "text-alerta" : "text-texto-suave"
-                    }`}
-                  >
-                    {dias < 0
-                      ? "Inscripción cerrada"
-                      : dias === 0
-                        ? "La inscripción cierra hoy"
-                        : `Cierra la inscripción en ${dias} ${dias === 1 ? "día" : "días"}`}
-                  </p>
-                )}
+                </span>
               </button>
             </li>
           );

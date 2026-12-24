@@ -14,8 +14,8 @@ export default async function PerfilPage() {
   const td = t.desafios;
   return (
     <div className={ANCHO}>
-      <h1 className="text-2xl font-semibold tracking-tight">{td.perfil.titulo}</h1>
-      <p className="text-sm text-texto-suave">{td.perfil.datos}</p>
+      <h1 className="text-4xl sm:text-5xl font-black leading-none tracking-[-0.02em]">{td.perfil.titulo}</h1>
+      <p className="mt-2 text-lg leading-snug">{td.perfil.datos}</p>
       {competidores.map((c) => {
         return (
           <Tarjeta key={c.id} titulo={`${c.nombre} ${c.apellido}`} acciones={<Chapa tono="azul">{td.categorias[c.categoria]}</Chapa>}>

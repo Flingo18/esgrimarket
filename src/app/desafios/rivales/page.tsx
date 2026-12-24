@@ -33,8 +33,8 @@ export default async function RivalesPage({ searchParams }: { searchParams: Prom
   return (
     <div className={ANCHO}>
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{td.rivales.titulo}</h1>
-        <p className="text-sm text-texto-suave">{td.rivales.intro}</p>
+        <h1 className="text-4xl sm:text-5xl font-black leading-none tracking-[-0.02em]">{td.rivales.titulo}</h1>
+        <p className="mt-2 text-lg leading-snug">{td.rivales.intro}</p>
       </div>
 
       <div className="flex flex-col gap-3">
@@ -79,7 +79,7 @@ export default async function RivalesPage({ searchParams }: { searchParams: Prom
             {rivales.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-3 py-3 text-sm first:pt-0 last:pb-0">
                 <div className="min-w-0">
-                  <Link href={`/desafios/f/${r.id}?como=${yo.id}`} className="font-medium text-acento underline">
+                  <Link href={`/desafios/f/${r.id}?como=${yo.id}`} className="font-medium text-enlace underline">
                     {r.nombre}
                   </Link>
                   <p>

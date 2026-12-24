@@ -29,12 +29,12 @@ function CampoArmas({ elegidas = [], error }: { elegidas?: string[]; error?: str
 function Whatsapp({ ayuda, valor, pais, error }: { ayuda: string; valor: string; pais: PaisId; error?: string }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-sm font-medium">{TEXTOS.desafios.registro.telefono}</span>
+      <span className="font-bold">{TEXTOS.desafios.registro.telefono}</span>
       <CampoTelefono
         valorInicial={valor}
         paisInicial={pais}
         requerido
-        className="min-w-0 rounded-lg border border-borde bg-fondo-elevado px-3 py-2.5 outline-none focus:border-acento"
+        className="papel min-h-12 min-w-0 rounded-xl border border-borde px-3.5 text-base"
       />
       <span className="text-xs text-texto-suave">{ayuda}</span>
       {error && <span className="text-xs text-alerta">{error}</span>}

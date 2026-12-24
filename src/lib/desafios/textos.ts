@@ -211,6 +211,7 @@ const desafios = {
     toques: "Toques",
     puntos: "Puntos",
     vacio: "Todavía no hay asaltos confirmados acá. El primero que gane uno arranca la tabla.",
+    libre: "Libre",
     vos: "vos",
     participar: "Quiero participar",
     comoSePuntua: "Cómo se puntúa",

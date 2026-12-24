@@ -24,7 +24,7 @@ export default async function FichaPage({ params, searchParams }: { params: Prom
   return (
     <div className={ANCHO}>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{p.nombre}</h1>
+        <h1 className="text-4xl sm:text-5xl font-black leading-none tracking-[-0.02em]">{p.nombre}</h1>
         <Chapa tono="azul">{td.categorias[p.categoria]}</Chapa>
         <p className="w-full text-sm text-texto-suave">{p.sala ?? td.sinSala}</p>
       </div>

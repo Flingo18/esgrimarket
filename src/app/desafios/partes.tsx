@@ -3,7 +3,7 @@ import { Chapa, type Tono } from "@/components/desafios/ui";
 import type { Textos } from "@/lib/desafios/textos";
 import { conSigno, type Desafio, type Estado, type MarcaArma } from "@/lib/desafios/tipos";
 
-export const ANCHO = "mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8";
+export const ANCHO = "mx-auto flex max-w-4xl flex-col gap-6 px-4 pt-6 sm:pt-8";
 
 const TONO: Record<Estado, Tono> = {
   pendiente: "azul",

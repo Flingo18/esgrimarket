@@ -15,7 +15,7 @@ const SECCIONES = [
 export function NavDesafios() {
   const actual = usePathname();
   return (
-    <nav aria-label="Desafíos" className="mx-auto flex max-w-3xl gap-1 overflow-x-auto border-b border-borde px-4 pt-3">
+    <nav aria-label="Desafíos" className="mx-auto flex max-w-4xl gap-2 overflow-x-auto px-4 pt-4">
       {SECCIONES.map(({ href, clave }) => {
         const activa = actual === href;
         return (
@@ -23,8 +23,8 @@ export function NavDesafios() {
             key={href}
             href={href}
             aria-current={activa ? "page" : undefined}
-            className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm ${
-              activa ? "border-acento font-medium text-texto" : "border-transparent text-texto-suave hover:text-texto"
+            className={`flex min-h-11 items-center whitespace-nowrap rounded-full px-4 font-bold ${
+              activa ? "bg-white text-tinta" : "bg-album-hondo text-white hover:underline"
             }`}
           >
             {TEXTOS.desafios.nav[clave]}

@@ -80,9 +80,8 @@ export function ModalTorneo({
         aria-modal="true"
         aria-label={torneo.nombre}
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-lg max-h-[85vh] overflow-y-auto
-                   rounded-t-2xl sm:rounded-2xl border border-borde
-                   bg-fondo-elevado p-5"
+        className="papel w-full sm:max-w-lg max-h-[85vh] overflow-y-auto
+                   rounded-t-3xl sm:rounded-3xl p-5 sm:p-6"
       >
         <div className="flex items-start justify-between gap-3">
           <span
@@ -95,17 +94,17 @@ export function ModalTorneo({
           <button
             type="button"
             onClick={alCerrar}
-            className="text-texto-suave hover:text-texto text-xl leading-none"
+            className="-mr-2 -mt-2 grid size-11 shrink-0 place-items-center rounded-full text-2xl leading-none text-texto-suave hover:bg-fondo-sutil hover:text-texto"
             aria-label="Cerrar"
           >
             ×
           </button>
         </div>
 
-        <h2 className="mt-2 text-lg font-semibold leading-snug">{torneo.nombre}</h2>
+        <h2 className="mt-1 text-2xl font-extrabold leading-tight text-balance">{torneo.nombre}</h2>
 
         {torneo.fecha_inicio && (
-          <p className="mt-1 font-medium">
+          <p className="mt-2 text-lg font-bold">
             {rangoDeFechas(torneo.fecha_inicio, torneo.fecha_fin)}
           </p>
         )}
@@ -147,13 +146,13 @@ export function ModalTorneo({
         )}
 
         <div className="mt-5">
-          <p className="text-sm font-medium mb-2">Dónde inscribirse</p>
+          <p className="font-bold mb-2">Dónde inscribirse</p>
           {contacto ? (
             <a
               href={contacto.href}
               target={contacto.tipo === "mail" ? undefined : "_blank"}
               rel="noreferrer"
-              className={`block w-full text-center rounded-lg font-medium py-2.5 ${
+              className={`block w-full text-center rounded-full font-extrabold py-3 ${
                 contacto.tipo === "whatsapp"
                   ? "bg-precio text-white"
                   : "bg-acento text-acento-texto"

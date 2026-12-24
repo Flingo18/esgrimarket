@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Boton, estiloBoton, estiloFiltro, Selector, Tarjeta, Vacio } from "@/components/desafios/ui";
+import { Boton, estiloBoton, estiloFiltro, Selector } from "@/components/desafios/ui";
 import { esUuid, leer, listaSalas, opcionesDeSala, usuarioActual } from "@/lib/desafios/datos";
 import { ARMAS, esArma, type FilaRanking } from "@/lib/desafios/tipos";
 import { TEXTOS } from "@/lib/desafios/textos";
+import { TablaRanking } from "./tabla";
 
 export const metadata: Metadata = {
   title: "Ranking y desafíos de esgrima",
@@ -29,11 +30,11 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
   const url = (a: string | null) => `/desafios/ranking?${new URLSearchParams({ ...(a && { arma: a }), ...(sala && { sala }) })}`;
 
   return (
-      <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
+      <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 pt-6 sm:pt-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-md">
-            <h1 className="text-2xl font-semibold tracking-tight">{tr.titulo}</h1>
-            <p className="text-sm text-texto-suave">{tr.intro}</p>
+            <h1 className="text-4xl sm:text-5xl font-black leading-none tracking-[-0.02em]">{tr.titulo}</h1>
+            <p className="mt-2 text-lg leading-snug">{tr.intro}</p>
           </div>
           {!participa && (
             <Link href={user ? "/desafios" : "/ingresar?next=/desafios"} className={estiloBoton()}>
@@ -65,47 +66,10 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
           )}
         </div>
 
-        <Tarjeta>
-          {filas.length === 0 ? (
-            <Vacio>{tr.vacio}</Vacio>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm tabular-nums">
-                <thead className="text-left text-texto-suave">
-                  <tr>
-                    <th className="py-2 pr-3 font-medium">
-                      <span className="sr-only">{tr.puesto}</span>
-                    </th>
-                    <th className="py-2 pr-3 font-medium">{tr.esgrimista}</th>
-                    <th className="py-2 pr-3 text-right font-medium">{tr.puntos}</th>
-                    <th className="py-2 pr-3 text-right font-medium">{tr.ganados}</th>
-                    <th className="hidden py-2 text-right font-medium sm:table-cell">{tr.toques}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filas.map((f) => (
-                    <tr key={f.id} className={`border-t border-borde ${f.mio ? "bg-acento-suave" : ""}`}>
-                      <td className={`w-10 py-3 pr-3 pl-1 text-right ${f.posicion <= 3 ? "text-lg font-semibold" : "text-texto-suave"}`}>{f.posicion}</td>
-                      <td className="py-3 pr-3">
-                        <span className="font-medium">{f.nombre}</span>
-                        {f.mio && ` (${tr.vos})`}
-                        <span className="block text-texto-suave">
-                          {[f.nivel ? `${td.nivel(f.nivel)}, ${td.rangos[f.nivel]}` : f.armas.map((a) => t.comun.armas[a]).join(", "), f.sala].filter(Boolean).join(" · ")}
-                        </span>
-                      </td>
-                      <td className="py-3 pr-3 text-right text-lg font-semibold">{f.puntos}</td>
-                      <td className="py-3 pr-3 text-right">{f.ganados}</td>
-                      <td className="hidden py-3 text-right sm:table-cell">{f.toques}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Tarjeta>
+        <TablaRanking filas={filas} />
 
-        <section className="flex max-w-prose flex-col gap-2 text-sm">
-          <h2 className="text-base font-semibold">{tr.comoSePuntua}</h2>
+        <section className="flex max-w-prose flex-col gap-2">
+          <h2 className="text-2xl font-black tracking-[-0.02em]">{tr.comoSePuntua}</h2>
           <ul className="flex list-disc flex-col gap-1 pl-5">
             {tr.reglas.map((r) => (
               <li key={r}>{r}</li>

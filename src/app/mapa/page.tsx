@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { ComoFunciona } from "@/components/como-funciona";
 import { MapaCargador } from "@/components/mapa-cargador";
 import type { SalaMapa, ZonaMapa } from "@/components/mapa";
 import {
@@ -91,9 +90,15 @@ export default async function PaginaMapa({
   }
 
   const zonas: ZonaMapa[] = [...porPunto.values()];
-  const cuantasPublicaciones = new Set(
+
+  // Los ids que de verdad quedaron dibujados. La consulta deja entrar lo que
+  // se entrega en una sala, pero una sala sin coordenada no da punto: esas
+  // publicaciones no se pueden mostrar bajo un título que dice "en el mapa".
+  const idsDibujadas = new Set(
     zonas.flatMap((z) => z.publicaciones.map((p) => p.id)),
-  ).size;
+  );
+  const cuantasPublicaciones = idsDibujadas.size;
+  const enElMapa = (publicaciones ?? []).filter((p) => idsDibujadas.has(p.id));
 
   // Las correcciones pendientes de cada sala, en una consulta y no una por
   // fila. Las salas no tienen ficha propia como los torneos, así que acá se
@@ -110,227 +115,231 @@ export default async function PaginaMapa({
     correccionesPorSala.set(c.fila_id, (correccionesPorSala.get(c.fila_id) ?? 0) + 1);
   }
 
+  const enlaceBlanco = "font-bold underline decoration-2 underline-offset-4";
+
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Mapa</h1>
-      <p className="mt-1 text-texto-suave">
-        Las salas de esgrima del país
-        {zonas.length > 0 && ", y las zonas donde se puede retirar lo publicado"}.
-      </p>
-
-      <div className="mt-4">
-        <ComoFunciona />
-      </div>
-
-      {/* Una capa a la vez: con las salas y todas las zonas de entrega
-          juntas, el mapa se vuelve ilegible en cuanto haya volumen. */}
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <div className="inline-flex rounded-lg border border-borde overflow-hidden">
-          {(
-            [
-              ["salas", `Salas (${conMapa.length})`],
-              ["productos", "Productos"],
-            ] as const
-          ).map(([v, etiqueta]) => (
-            <Link
-              key={v}
-              href={v === "salas" ? "/mapa" : `/mapa?ver=productos${que ? `&que=${encodeURIComponent(que)}` : ""}`}
-              className={`px-4 py-2 text-sm ${
-                ver === v
-                  ? "bg-acento text-acento-texto font-medium"
-                  : "text-texto-suave hover:text-texto"
-              }`}
-            >
-              {etiqueta}
-            </Link>
-          ))}
-        </div>
-
-        {ver === "productos" && (
-          <form className="flex flex-wrap items-center gap-2">
-            <input type="hidden" name="ver" value="productos" />
-            <select
-              name="que"
-              defaultValue={que}
-              className="rounded-lg border border-borde bg-fondo-elevado px-2.5 py-2 text-sm outline-none focus:border-acento"
-            >
-              <option value="">Todos los productos</option>
-              {(Object.keys(CATEGORIAS) as Categoria[]).map((cat) => (
-                <optgroup key={cat} label={CATEGORIAS[cat]}>
-                  <option value={cat}>Todo de {CATEGORIAS[cat].toLowerCase()}</option>
-                  {Object.entries(TIPOS_POR_CATEGORIA[cat]).map(([t, meta]) => (
-                    <option key={`${cat}:${t}`} value={`${cat}:${t}`}>
-                      {meta.label}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-            <button
-              type="submit"
-              className="rounded-lg bg-acento text-acento-texto text-sm font-medium px-4 py-2 hover:opacity-90"
-            >
-              Filtrar
-            </button>
-          </form>
-        )}
-      </div>
-
-      <div className="mt-4">
-        <MapaCargador
-          salas={ver === "salas" ? conMapa : []}
-          zonas={ver === "productos" ? zonas : []}
-        />
-      </div>
-
-      <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-texto-suave">
-        {ver === "salas" ? (
-          <span className="flex items-center gap-2">
-            <span className="size-3 rounded-full bg-acento" />
-            Salas de esgrima
-          </span>
-        ) : (
-          <>
-            <span className="flex items-center gap-2">
-              <span className="size-3 rounded-full border-2 border-precio" />
-              Zona de entrega, aproximada a 500 m
-            </span>
-            <span>
-              {cuantasPublicaciones === 0
-                ? "Ninguna publicación con esos filtros tiene zona en el mapa."
-                : `${cuantasPublicaciones} ${cuantasPublicaciones === 1 ? "publicación" : "publicaciones"}` +
-                  (zonas.length === cuantasPublicaciones
-                    ? ""
-                    : ` en ${zonas.length} ${zonas.length === 1 ? "punto" : "puntos"}`)}
-            </span>
-          </>
-        )}
-      </div>
-
-      {ver === "salas" ? (
-        <>
-        {/* El acceso va ANTES de la lista y como botón, no como renglón al pie:
-            tres personas pidieron que les agregaran su sala sin haber visto el
-            enlace que estaba abajo de todo. */}
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">Salas</h2>
-          <Link
-            href="/salas/proponer"
-            className="rounded-lg bg-acento text-acento-texto text-sm font-medium px-4 py-2 hover:opacity-90"
-          >
-            + Agregar mi sala
-          </Link>
-        </div>
-        <p className="mt-1 text-sm text-texto-suave">
-          ¿Falta tu club? Cargalo vos: lo revisamos y lo publicamos.
-        </p>
-        <ul className="mt-3 grid sm:grid-cols-2 gap-3">
-          {(salas ?? []).map((s) => (
-            <li key={s.id} className="rounded-xl border border-borde bg-fondo-elevado p-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="font-medium">{s.nombre}</p>
-                {(correccionesPorSala.get(s.id) ?? 0) > 0 && (
-                  <Link
-                    href="/correcciones"
-                    className="text-xs rounded-md border border-acento px-1.5 py-0.5 font-medium text-acento"
-                  >
-                    {correccionesPorSala.get(s.id) === 1
-                      ? "1 corrección propuesta"
-                      : `${correccionesPorSala.get(s.id)} correcciones`}
-                  </Link>
-                )}
-              </div>
-              <p className="text-sm text-texto-suave">
-                {s.direccion ? `${s.direccion}, ` : ""}
-                {s.barrio}
-              </p>
-              {s.telefono && (
-                <a
-                  href={`tel:${s.telefono.replace(/\D/g, "")}`}
-                  className="text-sm text-acento"
-                >
-                  {s.telefono}
-                </a>
-              )}
-              {s.lat === null || s.lng === null ? (
-                /* Es justo el caso donde corregir sirve más: agregarle el punto
-                   la pone en el mapa. Así que acá el enlace no es al pasar, es
-                   el pedido. */
-                <p className="text-xs mt-1">
-                  <span className="text-texto-suave">
-                    Todavía sin dirección exacta, por eso no está en el mapa.
-                  </span>{" "}
-                  <Link
-                    href={`/salas/${s.id}/corregir`}
-                    className="text-acento underline"
-                  >
-                    ¿Sabés dónde queda? Agregalo
-                  </Link>
-                </p>
-              ) : (
-                <p className="mt-2 flex flex-wrap gap-x-4 text-xs">
-                  <a
-                    href={`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-acento underline font-medium"
-                  >
-                    Cómo llegar
-                  </a>
-                  <Link
-                    href={`/salas/${s.id}/corregir`}
-                    className="text-texto-suave underline hover:text-texto"
-                  >
-                    ¿Falta un dato o está mal?
-                  </Link>
-                </p>
-              )}
-            </li>
-          ))}
-        </ul>
-        </>
-      ) : (
-        <section className="mt-10">
-          <h2 className="text-lg font-semibold">
-            {zonas.length === 0
-              ? "Sin publicaciones para mostrar"
-              : `${zonas.length} ${zonas.length === 1 ? "publicación" : "publicaciones"} en el mapa`}
-          </h2>
-          <p className="mt-1 text-sm text-texto-suave">
-            El círculo es la zona aproximada de entrega, no el domicilio de
-            nadie: el punto viene corrido al azar a 500 metros.
-          </p>
-
-          {zonas.length === 0 ? (
-            <p className="mt-4 text-sm text-texto-suave">
-              Puede ser por el filtro, o porque las publicaciones de ese tipo
-              no cargaron zona de entrega.{" "}
-              <Link href="/mapa?ver=productos" className="text-acento underline">
-                Ver todas
-              </Link>
+    <div className="hasta-el-pie sobre-album tablero">
+      <div className="mx-auto max-w-[88rem] px-4 lg:px-8 pt-4 lg:pt-8 pb-14">
+        <div className="grid gap-6 lg:grid-cols-[21rem_1fr] lg:gap-10">
+          <div className="min-w-0">
+            <h1 className="text-[2.6rem] sm:text-6xl font-black leading-[0.95] tracking-[-0.03em]">
+              {ver === "salas" ? "Mapa de salas" : "Mapa de productos"}
+            </h1>
+            <p className="mt-4 text-lg leading-snug max-w-[36ch] text-pretty">
+              {ver === "salas"
+                ? "Dónde se practica esgrima en Argentina."
+                : "Dónde se puede retirar lo que está publicado."}
             </p>
-          ) : (
-            <ul className="mt-3 grid sm:grid-cols-2 gap-3">
-              {(publicaciones ?? []).map((p) => (
-                <li
-                  key={p.id}
-                  className="rounded-xl border border-borde bg-fondo-elevado p-3"
-                >
-                  <Link href={`/p/${p.id}`} className="font-medium hover:text-acento">
-                    {p.titulo}
-                  </Link>
-                  <p className="text-sm text-texto-suave">
-                    {TIPOS_POR_CATEGORIA[p.categoria as Categoria]?.[p.tipo]?.label ??
-                      CATEGORIAS[p.categoria as Categoria] ??
-                      p.categoria}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
 
+            {/* Una capa a la vez: con las salas y todas las zonas de entrega
+                juntas, el mapa se vuelve ilegible en cuanto haya volumen. */}
+            <div className="mt-5 inline-flex rounded-full bg-album-hondo p-1">
+              {(
+                [
+                  ["salas", `Salas (${conMapa.length})`],
+                  ["productos", "Productos"],
+                ] as const
+              ).map(([v, etiqueta]) => (
+                <Link
+                  key={v}
+                  href={v === "salas" ? "/mapa" : `/mapa?ver=productos${que ? `&que=${encodeURIComponent(que)}` : ""}`}
+                  scroll={false}
+                  aria-current={ver === v ? "true" : undefined}
+                  className={`min-h-11 flex items-center rounded-full px-5 font-bold ${
+                    ver === v ? "bg-white text-tinta" : "text-white hover:underline"
+                  }`}
+                >
+                  {etiqueta}
+                </Link>
+              ))}
+            </div>
+
+            {ver === "productos" ? (
+              <>
+                <form key={que} className="mt-4 flex gap-2">
+                  <input type="hidden" name="ver" value="productos" />
+                  <select
+                    name="que"
+                    aria-label="Qué producto"
+                    defaultValue={que}
+                    className="papel min-h-11 min-w-0 flex-1 rounded-xl px-3.5 text-base"
+                  >
+                    <option value="">Todos los productos</option>
+                    {(Object.keys(CATEGORIAS) as Categoria[]).map((cat) => (
+                      <optgroup key={cat} label={CATEGORIAS[cat]}>
+                        <option value={cat}>Todo de {CATEGORIAS[cat].toLowerCase()}</option>
+                        {Object.entries(TIPOS_POR_CATEGORIA[cat]).map(([t, meta]) => (
+                          <option key={`${cat}:${t}`} value={`${cat}:${t}`}>
+                            {meta.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  <button
+                    type="submit"
+                    className="min-h-11 rounded-xl bg-white text-tinta font-extrabold px-4 hover:bg-amarillo"
+                  >
+                    Filtrar
+                  </button>
+                </form>
+                <p className="mt-4 max-w-[44ch]">
+                  El círculo es la zona aproximada de entrega, no el domicilio
+                  de nadie: el punto viene corrido al azar a 500 metros.
+                </p>
+              </>
+            ) : (
+              /* El acceso va ANTES de la lista y como botón, no como renglón al
+                 pie: tres personas pidieron que les agregaran su sala sin haber
+                 visto el enlace que estaba abajo de todo. */
+              <div className="mt-5">
+                <p className="max-w-[44ch]">
+                  ¿Falta tu club? Cargalo vos: esto lo arma la comunidad, no la
+                  administración, que sólo lo revisa y lo publica.{" "}
+                  <Link href="/como-funciona" className={enlaceBlanco}>
+                    Cómo funciona
+                  </Link>
+                </p>
+                <Link
+                  href="/salas/proponer"
+                  className="mt-4 inline-flex min-h-12 items-center rounded-full bg-amarillo px-6 text-lg font-extrabold text-tinta hover:bg-white"
+                >
+                  Agregar mi sala
+                </Link>
+              </div>
+            )}
+          </div>
+
+          {/* Enmarcado en blanco, como la foto de una figurita. */}
+          <div className="papel min-w-0 rounded-3xl p-2">
+            <MapaCargador
+              salas={ver === "salas" ? conMapa : []}
+              zonas={ver === "productos" ? zonas : []}
+            />
+          </div>
+        </div>
+
+        {ver === "salas" ? (
+          <section className="mt-12">
+            <h2 className="text-3xl sm:text-4xl font-black tracking-[-0.02em]">
+              Todas las salas
+            </h2>
+            <ul className="mt-5 grid gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
+              {(salas ?? []).map((s) => {
+                const enMapa = s.lat !== null && s.lng !== null;
+                const pendientesDeSala = correccionesPorSala.get(s.id) ?? 0;
+                return (
+                  <li
+                    key={s.id}
+                    className={`flex flex-col rounded-2xl p-4 ${
+                      enMapa
+                        ? "papel"
+                        : "border-[3px] border-dashed border-album-linea bg-album-hondo"
+                    }`}
+                  >
+                    <h3 className="text-xl font-extrabold leading-[1.12] text-balance">
+                      {s.nombre}
+                    </h3>
+                    <p className="mt-1.5 text-texto-suave">
+                      {/* Hay direcciones cargadas que ya traen el barrio al final. */}
+                      {s.barrio && s.direccion?.trim().endsWith(s.barrio)
+                        ? s.direccion
+                        : [s.direccion, s.barrio].filter(Boolean).join(", ")}
+                    </p>
+                    {s.telefono && (
+                      <a
+                        href={`tel:${s.telefono.replace(/\D/g, "")}`}
+                        className="mt-1 self-start py-1 font-bold text-enlace"
+                      >
+                        {s.telefono}
+                      </a>
+                    )}
+                    {pendientesDeSala > 0 && (
+                      <Link
+                        href="/correcciones"
+                        className="mt-1 self-start py-1 font-bold text-enlace underline underline-offset-4"
+                      >
+                        {pendientesDeSala === 1
+                          ? "1 corrección propuesta"
+                          : `${pendientesDeSala} correcciones propuestas`}
+                      </Link>
+                    )}
+                    {enMapa ? (
+                      <p className="mt-auto flex flex-wrap items-center gap-x-5 pt-2">
+                        <a
+                          href={`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="min-h-11 inline-flex items-center font-bold text-enlace underline decoration-2 underline-offset-4"
+                        >
+                          Cómo llegar
+                        </a>
+                        <Link
+                          href={`/salas/${s.id}/corregir`}
+                          className="min-h-11 inline-flex items-center text-sm text-texto-suave underline underline-offset-4 hover:text-texto"
+                        >
+                          ¿Falta un dato o está mal?
+                        </Link>
+                      </p>
+                    ) : (
+                      /* Es justo el caso donde corregir sirve más: agregarle el
+                         punto la pone en el mapa. Por eso es un hueco. */
+                      <p className="mt-auto pt-2">
+                        Sin dirección exacta, por eso no está en el mapa.{" "}
+                        <Link
+                          href={`/salas/${s.id}/corregir`}
+                          className="inline-block py-1 font-bold text-amarillo underline decoration-2 underline-offset-4"
+                        >
+                          ¿Sabés dónde queda? Agregalo
+                        </Link>
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ) : (
+          <section className="mt-12">
+            {/* Cuenta PUBLICACIONES, no puntos: `zonas` agrupa por coordenada,
+                así que usarlo acá decía "2 publicaciones" sobre una lista de
+                veintiuna. El título tiene que dar el mismo número que la lista
+                que encabeza. */}
+            <h2 className="text-3xl sm:text-4xl font-black tracking-[-0.02em]">
+              {cuantasPublicaciones === 0
+                ? "Sin publicaciones para mostrar"
+                : `${cuantasPublicaciones} ${cuantasPublicaciones === 1 ? "publicación" : "publicaciones"} en el mapa`}
+            </h2>
+
+            {cuantasPublicaciones === 0 ? (
+              <p className="mt-3 max-w-[60ch] text-lg">
+                Puede ser por el filtro, o porque las publicaciones de ese tipo
+                no cargaron zona de entrega.{" "}
+                <Link href="/mapa?ver=productos" className={enlaceBlanco}>
+                  Ver todas
+                </Link>
+              </p>
+            ) : (
+              <ul className="mt-5 grid gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
+                {enElMapa.map((p) => (
+                  <li key={p.id} className="grid">
+                    <Link href={`/p/${p.id}`} className="papel figurita block rounded-2xl p-4">
+                      <span className="block text-lg font-extrabold leading-[1.15] text-balance">
+                        {p.titulo}
+                      </span>
+                      <span className="mt-1 block text-texto-suave">
+                        {TIPOS_POR_CATEGORIA[p.categoria as Categoria]?.[p.tipo]?.label ??
+                          CATEGORIAS[p.categoria as Categoria] ??
+                          p.categoria}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+      </div>
     </div>
   );
 }

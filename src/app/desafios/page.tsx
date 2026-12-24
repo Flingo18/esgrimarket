@@ -29,7 +29,7 @@ export default async function MisDesafiosPage() {
   return (
     <div className={ANCHO}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{td.nav.inicio}</h1>
+        <h1 className="text-4xl sm:text-5xl font-black leading-none tracking-[-0.02em]">{td.nav.inicio}</h1>
         <div className="flex flex-wrap gap-3">
           <Link href="/desafios/rivales" className={estiloBoton()}>
             {td.inicio.buscarRival}

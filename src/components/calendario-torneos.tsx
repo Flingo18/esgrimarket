@@ -135,18 +135,18 @@ export function CalendarioTorneos({
         <button
           type="button"
           onClick={() => mover(-1)}
-          className="rounded-lg border border-borde px-3 py-1.5 text-sm hover:border-acento"
+          className="grid size-11 place-items-center rounded-full bg-fondo-sutil text-lg font-bold hover:bg-acento-suave"
           aria-label="Mes anterior"
         >
           ←
         </button>
-        <p className="font-medium">
+        <p className="text-xl font-extrabold">
           {MESES[mes]} {anio}
         </p>
         <button
           type="button"
           onClick={() => mover(1)}
-          className="rounded-lg border border-borde px-3 py-1.5 text-sm hover:border-acento"
+          className="grid size-11 place-items-center rounded-full bg-fondo-sutil text-lg font-bold hover:bg-acento-suave"
           aria-label="Mes siguiente"
         >
           →
@@ -208,7 +208,7 @@ export function CalendarioTorneos({
                       : undefined,
                     outlineOffset: "-2px",
                   }}
-                  className="mx-px px-1.5 py-0.5 text-[11px] leading-tight text-white
+                  className="mx-px px-1.5 py-1 text-xs font-medium leading-tight text-white
                              truncate text-left hover:opacity-85"
                 >
                   {b.siguePorIzquierda ? "↩ " : ""}

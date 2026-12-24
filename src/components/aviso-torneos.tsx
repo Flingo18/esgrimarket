@@ -21,7 +21,7 @@ export function AvisoTorneos({ compacto = false }: { compacto?: boolean }) {
   const conSitio = Object.entries(SITIO_FEDERACION);
 
   return (
-    <aside className="mt-6 rounded-xl border border-borde bg-fondo-sutil p-4 text-sm text-texto-suave">
+    <aside className="max-w-[75ch] text-texto-suave">
       <p>
         <strong className="text-texto">Esgrimarket no es una federación</strong>{" "}
         ni tiene relación con ninguna. Este calendario lo cargan y lo corrigen

@@ -18,6 +18,7 @@
   --acento-suave: #e1f4e9;
   --precio: #06704a;
   --alerta: #b42318;
+  --enlace: var(--acento);
   /* Las barras de los gráficos. Es el acento, pero como token aparte: una
      barra es un bloque grande y el acento se eligió para texto y botones. */
   --grafico: #08814f;
@@ -69,6 +70,7 @@
   --color-acento-suave: var(--acento-suave);
   --color-precio: var(--precio);
   --color-alerta: var(--alerta);
+  --color-enlace: var(--enlace);
   --color-grafico: var(--grafico);
   --color-album: var(--album);
   --color-album-hondo: var(--album-hondo);
@@ -96,6 +98,46 @@ body {
 /* Sobre el verde, el contorno verde no se ve. */
 .sobre-album :focus-visible {
   outline: 3px solid var(--amarillo);
+}
+
+/*
+ * Las piezas que ya existían (botones, campos, textos suaves) leen los mismos
+ * colores de siempre; lo que cambia es dónde están apoyadas. Sobre el verde,
+ * el botón principal es amarillo y el texto blanco. Sobre un papel blanco
+ * vuelven los colores claros, también de noche.
+ */
+.tablero {
+  --texto: #ffffff;
+  --texto-suave: #ffffff;
+  --enlace: #ffffff;
+  --alerta: #ffffff;
+  --acento: var(--amarillo);
+  --acento-texto: var(--tinta);
+  --acento-suave: var(--album-hondo);
+  --borde: var(--album-linea);
+  --fondo-sutil: var(--album-hondo);
+  --fondo-elevado: var(--album-hondo);
+  background: var(--album);
+  color: var(--texto);
+}
+.papel {
+  --texto: var(--tinta);
+  --texto-suave: var(--tinta-suave);
+  --enlace: #06704a;
+  --alerta: #b42318;
+  --acento: #06704a;
+  --acento-texto: #ffffff;
+  --acento-suave: #e1f4e9;
+  --precio: #06704a;
+  --borde: #d5e3db;
+  --fondo: #ffffff;
+  --fondo-sutil: #f3f8f5;
+  --fondo-elevado: #ffffff;
+  background: var(--figurita);
+  color: var(--texto);
+}
+.papel :focus-visible {
+  outline: 2px solid var(--acento);
 }
 
 ::selection {

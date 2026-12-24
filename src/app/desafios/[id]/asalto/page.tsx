@@ -16,12 +16,14 @@ export default async function AsaltoPage({ params }: { params: Promise<{ id: str
   const t = TEXTOS;
   const rival = d.rival ?? t.desafios.baja;
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-3 px-4 py-4">
+    <div className="mx-auto flex max-w-xl flex-col gap-3 px-4 pt-4">
       <h1 className="sr-only">{t.desafios.detalle.asalto}</h1>
       <Link href={`/desafios/${id}`} className={`${estiloBoton("link")} self-start`}>
         {t.desafios.reloj.volver}
       </Link>
-      <Reloj desafioId={id} nombres={d.lado === "retador" ? [d.yo, rival] : [rival, d.yo]} />
+      <div className="papel rounded-2xl p-3 sm:p-4">
+        <Reloj desafioId={id} nombres={d.lado === "retador" ? [d.yo, rival] : [rival, d.yo]} />
+      </div>
     </div>
   );
 }

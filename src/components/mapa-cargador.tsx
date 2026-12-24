@@ -12,7 +12,7 @@ import type { SalaMapa, ZonaMapa } from "./mapa";
 const Mapa = dynamic(() => import("./mapa"), {
   ssr: false,
   loading: () => (
-    <div className="h-[70vh] min-h-100 w-full rounded-xl border border-borde bg-fondo-sutil grid place-items-center text-texto-suave">
+    <div className="h-[60vh] lg:h-[70vh] min-h-90 w-full rounded-2xl bg-fondo-sutil grid place-items-center text-texto-suave">
       Cargando el mapa…
     </div>
   ),

@@ -72,7 +72,7 @@ export function BuscadorSala({ salas, inicial }: { salas: SalaBuscable[]; inicia
         if (!e.currentTarget.contains(e.relatedTarget)) setAbierta(false);
       }}
     >
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className="font-bold">
         {t.sala}
       </label>
       <input type="hidden" name="sala" value={elegida?.id ?? ""} />
@@ -99,7 +99,7 @@ export function BuscadorSala({ salas, inicial }: { salas: SalaBuscable[]; inicia
           onFocus={() => setAbierta(true)}
           onClick={() => setAbierta(true)}
           onKeyDown={tecla}
-          className="w-full min-w-0 rounded-lg border border-borde bg-fondo-elevado py-2.5 pr-11 pl-3 outline-none focus:border-acento"
+          className="papel min-h-12 w-full min-w-0 rounded-xl border border-borde pr-11 pl-3.5 text-base"
         />
         {texto && (
           <button
@@ -117,7 +117,7 @@ export function BuscadorSala({ salas, inicial }: { salas: SalaBuscable[]; inicia
             id={`${id}-lista`}
             role="listbox"
             aria-label={t.sala}
-            className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto overscroll-contain rounded-lg border border-borde bg-fondo-elevado py-1 shadow-lg"
+            className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto overscroll-contain papel rounded-xl border border-borde py-1 shadow-lg"
           >
             {encontradas.map((s, i) => (
               <li

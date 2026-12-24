@@ -11,7 +11,7 @@ export default async function RegistroPage({ searchParams }: { searchParams: Pro
   const [{ cuenta, competidores }, salas] = await Promise.all([misDesafios(), listaSalas()]);
   return (
     <div className={ANCHO}>
-      <h1 className="text-2xl font-semibold tracking-tight">{t.desafios.registro.titulo}</h1>
+      <h1 className="text-4xl sm:text-5xl font-black leading-none tracking-[-0.02em]">{t.desafios.registro.titulo}</h1>
       <Tarjeta>
         <FormRegistro
           salas={salasBuscables(salas)}

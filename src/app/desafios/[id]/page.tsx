@@ -44,10 +44,10 @@ export default async function DesafioPage({ params }: { params: Promise<{ id: st
     <div className={ANCHO}>
       {volver}
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight text-balance">
+        <h1 className="text-4xl sm:text-5xl font-black leading-none tracking-[-0.02em] text-balance">
           {d.yo} {td.inicio.contra("")}
           {d.rival ? (
-            <Link href={`/desafios/f/${d.rival_id}?como=${d.yo_id}`} className="text-acento underline">
+            <Link href={`/desafios/f/${d.rival_id}?como=${d.yo_id}`} className="text-enlace underline">
               {rival}
             </Link>
           ) : (

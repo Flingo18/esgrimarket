@@ -63,7 +63,7 @@ export default function Mapa({
       center={[CENTRO_MAPA.lat, CENTRO_MAPA.lng]}
       zoom={ZOOM_INICIAL}
       scrollWheelZoom={false}
-      className="h-[70vh] min-h-100 w-full rounded-xl border border-borde z-0"
+      className="h-[60vh] lg:h-[70vh] min-h-90 w-full rounded-2xl z-0"
     >
       <TileLayer
         // OpenStreetMap: sin API key y sin tarjeta. La atribución es
@@ -81,7 +81,7 @@ export default function Mapa({
               <>
                 <br />
                 {s.direccion}
-                {s.barrio ? `, ${s.barrio}` : ""}
+                {s.barrio && !s.direccion.trim().endsWith(s.barrio) ? `, ${s.barrio}` : ""}
               </>
             )}
             {s.telefono && (
