@@ -1,10 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useActionState, useMemo, useState } from "react";
+import Image from "next/image";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 
 import { actualizarPublicacion, crearPublicacion } from "@/acciones/publicar";
 import { hostsPermitidos } from "@/lib/contacto-externo";
+import { formatearARS, formatearUSD } from "@/lib/dolar";
+import { urlFoto } from "@/lib/fotos";
+import { normalizarMonto, tituloAutomatico } from "@/lib/publicar";
 import { RADIO_DISPLAY_M, ZONAS, difuminarUbicacion } from "@/lib/geo";
 import { CampoTelefono } from "@/components/campo-telefono";
 import { SelectorZonas } from "@/components/selector-zonas";
@@ -28,9 +32,15 @@ import {
   type Categoria,
 } from "@/lib/taxonomy";
 
+// 16 px y no menos: con letra más chica el iPhone hace zoom solo al tocar.
 const CAMPO =
-  "w-full rounded-lg border border-borde bg-fondo-elevado px-3 py-2.5 " +
-  "outline-none focus:border-acento";
+  "w-full min-h-12 rounded-xl border border-texto-suave/50 bg-fondo-elevado px-3.5 text-base " +
+  "hover:border-acento focus:border-acento";
+
+const OPCION =
+  "min-h-12 flex items-center rounded-full border border-texto-suave/50 px-4 font-medium cursor-pointer " +
+  "hover:border-acento has-checked:border-acento has-checked:bg-acento has-checked:text-acento-texto " +
+  "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-acento";
 
 // Leaflet toca `window` al importarse, y además pesa: se carga sólo si la
 // persona decide marcar la ubicación en el mapa.
@@ -45,19 +55,63 @@ const MapaSelector = dynamic(() => import("@/components/mapa-selector"), {
 
 function Campo({
   etiqueta,
+  para,
   ayuda,
+  opcional = false,
+  error,
   children,
 }: {
   etiqueta: string;
+  /** El id del control. Sin él es un grupo: varias casillas, una pregunta. */
+  para?: string;
   ayuda?: string;
+  opcional?: boolean;
+  error?: string;
   children: React.ReactNode;
 }) {
-  return (
-    <div>
-      <label className="block text-sm font-medium mb-1.5">{etiqueta}</label>
+  const titulo = (
+    <>
+      {etiqueta}
+      {opcional && <span className="font-normal text-texto-suave"> (opcional)</span>}
+    </>
+  );
+  const resto = (
+    <>
       {children}
-      {ayuda && <p className="text-xs text-texto-suave mt-1">{ayuda}</p>}
+      {ayuda && <p className="text-sm text-texto-suave mt-1.5">{ayuda}</p>}
+      {error && (
+        <p role="alert" className="text-sm font-medium text-alerta mt-1.5">
+          {error}
+        </p>
+      )}
+    </>
+  );
+
+  return para ? (
+    <div>
+      <label htmlFor={para} className="block font-bold mb-2">
+        {titulo}
+      </label>
+      {resto}
     </div>
+  ) : (
+    <fieldset>
+      <legend className="font-bold mb-2">{titulo}</legend>
+      {resto}
+    </fieldset>
+  );
+}
+
+function Opcion({
+  tipo,
+  children,
+  ...props
+}: { tipo: "radio" | "checkbox" } & Omit<React.ComponentProps<"input">, "type">) {
+  return (
+    <label className={OPCION}>
+      <input type={tipo} className="sr-only" {...props} />
+      {children}
+    </label>
   );
 }
 
@@ -116,38 +170,92 @@ export function FormularioPublicar({
     {},
   );
 
-  const [categoria, setCategoria] = useState<Categoria | "">(
-    (inicial?.categoria as Categoria) ?? pieza?.categoria ?? "",
+  const [que, setQue] = useState(
+    inicial
+      ? `${inicial.categoria}/${inicial.tipo}`
+      : pieza
+        ? `${pieza.categoria}/${pieza.tipo}`
+        : "",
   );
-  const [tipo, setTipo] = useState(inicial?.tipo ?? pieza?.tipo ?? "");
+  const [categoria, tipo] = (que ? que.split("/") : ["", ""]) as [Categoria | "", string];
+  const meta = categoria && tipo ? metaTipo(categoria, tipo) : null;
+  const armasPosibles = meta?.armas ?? [];
+
+  const [armas, setArmas] = useState<string[]>(
+    inicial?.armas_compatibles ?? [...armasPosibles],
+  );
+  const [talle, setTalle] = useState(inicial?.talle ?? "");
+  const [mano, setMano] = useState(inicial?.mano ?? "");
+  const [marca, setMarca] = useState(inicial?.marca ?? "");
+  const [moneda, setMoneda] = useState(inicial?.moneda_base ?? "USD");
+  const [precio, setPrecio] = useState(inicial ? String(inicial.monto).replace(".", ",") : "");
+  const monto = normalizarMonto(precio);
+
+  // `null` es "el que se arma solo". Escribir otro lo fija, y borrarlo vuelve
+  // al automático.
+  const [tituloPropio, setTituloPropio] = useState<string | null>(inicial?.titulo ?? null);
+  const automatico = tituloAutomatico({ categoria, tipo, armas, talle, mano, marca });
+
   const [zonas, setZonas] = useState<string[]>(
     inicial?.zonas ?? (zonasDelPerfil.length > 0 ? zonasDelPerfil : []),
   );
   const [fotos, setFotos] = useState<string[]>(inicial?.fotos ?? []);
   const [subiendo, setSubiendo] = useState(false);
+  const [errorFotos, setErrorFotos] = useState("");
   const [ubicacion, setUbicacion] = useState<{ lat: number; lng: number } | null>(null);
   const [errorUbicacion, setErrorUbicacion] = useState("");
   const [mostrarMapa, setMostrarMapa] = useState(false);
 
-  const tipos = categoria ? TIPOS_POR_CATEGORIA[categoria] : {};
-  const meta = categoria && tipo ? metaTipo(categoria, tipo) : null;
+  const formulario = useRef<HTMLFormElement>(null);
+  const errorDe = (campo: string) => (estado.campo === campo ? estado.error : undefined);
 
-  // Cuando el ítem sirve para una sola arma no hay nada que elegir: se manda
-  // esa y listo, sin hacerle marcar una casilla obvia.
-  const armasPosibles = useMemo(() => (meta ? meta.armas : []), [meta]);
+  // El error puede estar varias pantallas más arriba del botón.
+  useEffect(() => {
+    if (!estado.campo) return;
+    const control = formulario.current?.querySelector<HTMLElement>(
+      `[name="${estado.campo}"]:not([type="hidden"]), [data-campo="${estado.campo}"]`,
+    );
+    const detalles = control?.closest("details");
+    if (detalles) detalles.open = true;
+    control?.focus();
+    control?.closest("fieldset, div")?.scrollIntoView({ block: "center" });
+  }, [estado]);
 
-  async function subirFotos(archivos: FileList) {
+  function elegirQue(valor: string) {
+    const [c, t] = valor.split("/");
+    setQue(valor);
+    // Cada cosa tiene sus armas y su escala de talle: lo de antes no sirve.
+    setArmas([...(metaTipo(c as Categoria, t)?.armas ?? [])]);
+    setTalle("");
+    setMano("");
+  }
+
+  /**
+   * Se manda a mano y no con `action`: así React no vacía los campos cuando el
+   * servidor devuelve un error, que obligaba a escribir todo de nuevo.
+   */
+  function enviar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const datos = new FormData(e.currentTarget);
+    datos.set("monto", monto);
+    startTransition(() => accion(datos));
+  }
+
+  async function subirFotos(archivos: File[]) {
     setSubiendo(true);
+    setErrorFotos("");
     try {
       const { default: comprimir } = await import("browser-image-compression");
       const supabase = crearClienteNavegador();
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) {
+        setErrorFotos("Se cerró tu sesión. Volvé a ingresar para subir fotos.");
+        return;
+      }
 
-      const nuevas: string[] = [];
-      for (const archivo of Array.from(archivos).slice(0, 6 - fotos.length)) {
+      for (const archivo of archivos.slice(0, 6 - fotos.length)) {
         // Las fotos de celular pesan 4 MB o más. Los topes están puestos
         // mirando lo que la página realmente muestra: las tarjetas se ven a
         // unos 400 px y el detalle a 800, así que 1400 deja margen para
@@ -174,12 +282,20 @@ export function FormularioPublicar({
             cacheControl: "31536000",
           });
 
-        if (!error) nuevas.push(ruta);
+        // De a una: si falla la tercera, las dos primeras ya quedaron.
+        if (error) setErrorFotos("Alguna foto no se pudo subir. Probá de nuevo.");
+        else setFotos((f) => [...f, ruta]);
       }
-      setFotos((f) => [...f, ...nuevas]);
+    } catch {
+      setErrorFotos("No pudimos leer esa foto. Probá con otra, o con una captura de pantalla.");
     } finally {
       setSubiendo(false);
     }
+  }
+
+  async function quitarFoto(ruta: string) {
+    setFotos((f) => f.filter((x) => x !== ruta));
+    await crearClienteNavegador().storage.from("fotos").remove([ruta]);
   }
 
   function pedirUbicacion() {
@@ -217,124 +333,172 @@ export function FormularioPublicar({
   }
 
   return (
-    <form action={accion} className="space-y-6">
+    <form ref={formulario} onSubmit={enviar} className="space-y-8">
       {inicial && <input type="hidden" name="id" value={inicial.id} />}
+      <input type="hidden" name="categoria" value={categoria} />
+      <input type="hidden" name="tipo" value={tipo} />
+
+      {/* ─────────── Fotos: es lo que ya tiene en la mano ─────────── */}
+
+      <Campo
+        etiqueta="Fotos"
+        ayuda="Hasta 6. La primera es la que se ve en la portada."
+        error={errorFotos || errorDe("fotos")}
+      >
+        <ul className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+          {fotos.map((f, i) => (
+            <li key={f}>
+              <div className="relative aspect-square overflow-hidden rounded-xl bg-figurita-foto">
+                <Image
+                  src={urlFoto(f)}
+                  alt={`Foto ${i + 1}`}
+                  fill
+                  unoptimized
+                  className="object-cover"
+                />
+              </div>
+              <input type="hidden" name="fotos" value={f} />
+              {/* Las que ya estaban publicadas no se quitan desde acá: al
+                  guardar sólo se agregan. */}
+              {!inicial?.fotos.includes(f) && (
+                <button
+                  type="button"
+                  onClick={() => quitarFoto(f)}
+                  aria-label={`Quitar foto ${i + 1}`}
+                  className="min-h-11 w-full text-sm font-medium underline underline-offset-4 hover:text-alerta"
+                >
+                  Quitar
+                </button>
+              )}
+            </li>
+          ))}
+          {fotos.length < 6 && (
+            <li className={fotos.length === 0 ? "col-span-full" : undefined}>
+              <label
+                className={`flex items-center justify-center rounded-xl border-[3px] border-dashed border-acento bg-acento-suave text-center font-bold cursor-pointer hover:border-solid has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-acento ${
+                  fotos.length === 0 ? "min-h-36 text-lg" : "aspect-square"
+                }`}
+              >
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  data-campo="fotos"
+                  disabled={subiendo}
+                  onChange={(e) => {
+                    // Copiar antes de vaciar: la lista es la del propio campo.
+                    const archivos = Array.from(e.target.files ?? []);
+                    e.target.value = "";
+                    if (archivos.length > 0) subirFotos(archivos);
+                  }}
+                  className="sr-only"
+                />
+                <span aria-live="polite" className="px-2">
+                  {subiendo ? "Subiendo…" : fotos.length === 0 ? "Agregar fotos" : "Agregar otra"}
+                </span>
+              </label>
+            </li>
+          )}
+        </ul>
+      </Campo>
 
       {/* ─────────── Qué es ─────────── */}
 
-      <Campo etiqueta="Categoría">
+      <Campo etiqueta="¿Qué es?" para="que" error={errorDe("categoria") ?? errorDe("tipo")}>
+        {/* Una sola lista: la categoría sale de lo que se elige, y preguntarla
+            aparte obligaba a adivinar en cuál va un guante. */}
         <select
-          name="categoria"
+          id="que"
+          data-campo="tipo"
           required
-          value={categoria}
-          onChange={(e) => {
-            setCategoria(e.target.value as Categoria);
-            setTipo("");
-          }}
+          value={que}
+          onChange={(e) => elegirQue(e.target.value)}
           className={CAMPO}
         >
-          <option value="">Elegí una…</option>
-          {Object.entries(CATEGORIAS).map(([id, label]) => (
-            <option key={id} value={id}>{label}</option>
+          <option value="">Elegí…</option>
+          {Object.entries(CATEGORIAS).map(([c, label]) => (
+            <optgroup key={c} label={label}>
+              {Object.entries(TIPOS_POR_CATEGORIA[c as Categoria]).map(([t, m]) => (
+                <option key={t} value={`${c}/${t}`}>{m.label}</option>
+              ))}
+            </optgroup>
           ))}
         </select>
       </Campo>
 
-      {categoria && (
-        <Campo etiqueta="Qué es">
-          <select
-            name="tipo"
-            required
-            value={tipo}
-            onChange={(e) => setTipo(e.target.value)}
-            className={CAMPO}
-          >
-            <option value="">Elegí una…</option>
-            {Object.entries(tipos).map(([id, m]) => (
-              <option key={id} value={id}>{m.label}</option>
-            ))}
-          </select>
-        </Campo>
-      )}
-
       {meta && (
         <>
-          <Campo
-            etiqueta="¿Para qué arma sirve?"
-            ayuda={
-              armasPosibles.length === 3
-                ? "Dejá las tres marcadas si sirve para cualquiera."
-                : undefined
-            }
-          >
-            <div className="flex gap-4">
-              {armasPosibles.map((a) => (
-                <label key={a} className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
+          {/* Si sirve para una sola arma no hay nada que preguntar. */}
+          {armasPosibles.length === 1 ? (
+            <input type="hidden" name="armas" value={armasPosibles[0]} />
+          ) : (
+            <Campo
+              etiqueta="¿Para qué arma sirve?"
+              ayuda="Si sirve para todas, dejalas marcadas."
+              error={errorDe("armas")}
+            >
+              <div className="flex flex-wrap gap-2">
+                {armasPosibles.map((a) => (
+                  <Opcion
+                    key={a}
+                    tipo="checkbox"
                     name="armas"
                     value={a}
-                    defaultChecked={
-                      inicial ? inicial.armas_compatibles.includes(a) : true
+                    checked={armas.includes(a)}
+                    onChange={(e) =>
+                      setArmas(
+                        armasPosibles.filter((x) =>
+                          x === a ? e.target.checked : armas.includes(x),
+                        ),
+                      )
                     }
-                    className="size-4 accent-[var(--acento)]"
-                  />
-                  <span>{ARMAS[a as Arma]}</span>
-                </label>
-              ))}
-            </div>
-          </Campo>
-
-          {meta.electricidad === "segun" && (
-            <Campo etiqueta="¿Es eléctrica?">
-              <div className="flex gap-4">
-                {[
-                  ["si", "Sí"],
-                  ["no", "No"],
-                ].map(([v, l]) => (
-                  <label key={v} className="flex items-center gap-2">
-                    <input
-                      type="radio"
-                      name="es_electrica"
-                      value={v}
-                      defaultChecked={
-                        inicial?.es_electrica != null
-                          ? (v === "si") === inicial.es_electrica
-                          : v === "no"
-                      }
-                      className="size-4 accent-[var(--acento)]"
-                    />
-                    <span>{l}</span>
-                  </label>
+                  >
+                    {ARMAS[a as Arma]}
+                  </Opcion>
                 ))}
               </div>
             </Campo>
           )}
 
-          {categoria === "armas" &&
-            (TIPOS_CON_EMPUNADURA as readonly string[]).includes(tipo) && (
-              <Campo etiqueta="Empuñadura">
-                <select
-                  name="empunadura"
-                  className={CAMPO}
-                  defaultValue={inicial?.empunadura ?? ""}
-                >
-                  <option value="">Sin especificar</option>
-                  {Object.entries(EMPUNADURAS).map(([id, l]) => (
-                    <option key={id} value={id}>{l}</option>
-                  ))}
-                </select>
-              </Campo>
-            )}
+          {meta.electricidad === "segun" && (
+            <Campo key={`electrica-${que}`} etiqueta="¿Es eléctrica?">
+              <div className="flex flex-wrap gap-2">
+                {[
+                  ["si", "Sí"],
+                  ["no", "No"],
+                ].map(([v, l]) => (
+                  <Opcion
+                    key={v}
+                    tipo="radio"
+                    name="es_electrica"
+                    value={v}
+                    required
+                    defaultChecked={
+                      inicial?.es_electrica != null && (v === "si") === inicial.es_electrica
+                    }
+                  >
+                    {l}
+                  </Opcion>
+                ))}
+              </div>
+            </Campo>
+          )}
 
           {meta.talle && (
-            <Campo etiqueta={meta.talle === "cable" ? "Largo" : "Talle"}>
+            <Campo etiqueta={meta.talle === "cable" ? "Largo" : "Talle"} para="talle">
               <select
+                id="talle"
                 name="talle"
+                value={talle}
+                onChange={(e) => setTalle(e.target.value)}
                 className={CAMPO}
-                defaultValue={inicial?.talle ?? ""}
               >
-                <option value="">Sin especificar</option>
+                <option value="">No sé</option>
+                {/* Hay publicaciones con talles de otra escala ("152"): sin
+                    esta opción, editarlas se los borraba. */}
+                {talle && !(ESCALAS_TALLE[meta.talle] as readonly string[]).includes(talle) && (
+                  <option value={talle}>{talle}</option>
+                )}
                 {ESCALAS_TALLE[meta.talle].map((t) => (
                   <option key={t} value={t}>{t}</option>
                 ))}
@@ -343,130 +507,101 @@ export function FormularioPublicar({
           )}
 
           {meta.mano && (
-            <Campo
-              etiqueta="Mano"
-              ayuda="Importa: a un zurdo no le sirve una prenda de diestro."
-            >
-              <select
-                name="mano"
-                className={CAMPO}
-                defaultValue={inicial?.mano ?? "indistinto"}
-              >
-                {Object.entries(MANOS).map(([id, l]) => (
-                  <option key={id} value={id}>{l}</option>
+            <Campo etiqueta="¿Para qué mano?">
+              <div className="flex flex-wrap gap-2">
+                {Object.keys(MANOS).map((id) => (
+                  <Opcion
+                    key={id}
+                    tipo="radio"
+                    name="mano"
+                    value={id}
+                    required
+                    checked={mano === id}
+                    onChange={() => setMano(id)}
+                  >
+                    {id === "indistinto" ? "Las dos" : MANOS[id as keyof typeof MANOS]}
+                  </Opcion>
                 ))}
-              </select>
+              </div>
             </Campo>
           )}
 
-          {meta.proteccion && (
-            <Campo
-              etiqueta="Nivel de protección"
-              ayuda="Si no sabés, mirá la etiqueta cosida por dentro."
-            >
-              <select
-                name="nivel_proteccion"
-                className={CAMPO}
-                defaultValue={inicial?.nivel_proteccion ?? "no_aplica"}
-              >
-                {Object.entries(NIVELES_PROTECCION).map(([id, l]) => (
-                  <option key={id} value={id}>{l}</option>
-                ))}
-              </select>
-            </Campo>
-          )}
+          <Campo
+            etiqueta="Título"
+            para="titulo"
+            ayuda={
+              tituloPropio === null && automatico
+                ? "Lo armamos con lo que elegiste. Podés cambiarlo."
+                : undefined
+            }
+            error={errorDe("titulo")}
+          >
+            <input
+              id="titulo"
+              name="titulo"
+              required
+              minLength={3}
+              maxLength={90}
+              value={tituloPropio ?? automatico}
+              onChange={(e) => setTituloPropio(e.target.value)}
+              onBlur={() => !tituloPropio?.trim() && setTituloPropio(null)}
+              placeholder="Contá en pocas palabras qué es"
+              className={CAMPO}
+            />
+          </Campo>
         </>
       )}
 
-      {/* ─────────── Descripción ─────────── */}
+      {/* ─────────── Estado y precio ─────────── */}
 
-      <Campo etiqueta="Título">
-        <input
-          name="titulo"
-          required
-          maxLength={90}
-          defaultValue={inicial?.titulo ?? ""}
-          placeholder="Ej: Chaqueta blanca FIE 800N talle 42, poco uso"
-          className={CAMPO}
-        />
-      </Campo>
-
-      <Campo etiqueta="Descripción" ayuda="Contá el uso que tuvo, si tiene algún detalle, por qué lo vendés.">
-        <textarea
-          name="descripcion"
-          rows={4}
-          maxLength={2000}
-          defaultValue={inicial?.descripcion ?? ""}
-          className={CAMPO}
-        />
-      </Campo>
-
-      <div className="grid grid-cols-2 gap-4">
-        <Campo etiqueta="Marca">
-          <input
-            name="marca"
-            list="marcas"
-            placeholder="Opcional"
-            defaultValue={inicial?.marca ?? ""}
-            className={CAMPO}
-          />
-          <datalist id="marcas">
-            {MARCAS_SUGERIDAS.map((m) => (
-              <option key={m} value={m} />
-            ))}
-          </datalist>
-        </Campo>
-
-        <Campo etiqueta="Año" ayuda="Sobre todo en ropa: la tela se gasta.">
-          <input
-            name="anio"
-            type="number"
-            min={ANIO_MINIMO}
-            max={anioMaximo()}
-            placeholder="Opcional"
-            defaultValue={inicial?.anio ?? ""}
-            className={CAMPO}
-          />
-        </Campo>
-      </div>
-
-      <Campo etiqueta="Estado">
-        <select
-          name="estado"
-          required
-          className={CAMPO}
-          defaultValue={inicial?.estado ?? ""}
-        >
-          <option value="">Elegí uno…</option>
+      <Campo etiqueta="Estado" error={errorDe("estado")}>
+        <div className="flex flex-wrap gap-2">
           {Object.entries(ESTADOS).map(([id, l]) => (
-            <option key={id} value={id}>{l}</option>
+            <Opcion
+              key={id}
+              tipo="radio"
+              name="estado"
+              value={id}
+              required
+              defaultChecked={inicial?.estado === id}
+            >
+              {l}
+            </Opcion>
           ))}
-        </select>
+        </div>
       </Campo>
-
-      {/* ─────────── Precio ─────────── */}
 
       <Campo
         etiqueta="Precio"
-        ayuda="Se muestra en las dos monedas, convertido al blue del día."
+        para="monto"
+        ayuda={
+          monto
+            ? `Se publica a ${moneda === "USD" ? formatearUSD(Number(monto)) : formatearARS(Number(monto))}. También se muestra en ${moneda === "USD" ? "pesos" : "dólares"}, al blue del día.`
+            : "Se muestra en pesos y en dólares, al blue del día."
+        }
+        error={errorDe("monto")}
       >
         <div className="flex gap-2">
           <select
             name="moneda_base"
-            className={`${CAMPO} w-32`}
-            defaultValue={inicial?.moneda_base ?? "USD"}
+            aria-label="Moneda"
+            className={`${CAMPO} w-32! shrink-0`}
+            value={moneda}
+            onChange={(e) => setMoneda(e.target.value)}
           >
             {Object.entries(MONEDAS).map(([id, l]) => (
               <option key={id} value={id}>{l}</option>
             ))}
           </select>
           <input
+            id="monto"
             name="monto"
             required
             inputMode="decimal"
-            placeholder="0"
-            defaultValue={inicial?.monto ?? ""}
-            className={CAMPO}
+            placeholder={moneda === "USD" ? "80" : "150.000"}
+            value={precio}
+            onChange={(e) => setPrecio(e.target.value)}
+            className={`${CAMPO} min-w-0 flex-1`}
           />
         </div>
       </Campo>
@@ -479,9 +614,12 @@ export function FormularioPublicar({
       {puedeCargarStock && (
         <Campo
           etiqueta="Unidades disponibles"
+          para="unidades"
+          error={errorDe("unidades")}
           ayuda="Cuántas tenés de este mismo artículo."
         >
           <input
+            id="unidades"
             name="unidades"
             type="number"
             min={1}
@@ -492,69 +630,9 @@ export function FormularioPublicar({
         </Campo>
       )}
 
-      {/*
-        Mandar gente fuera del sitio es exactamente el movimiento de una
-        estafa, así que el campo existe sólo para un admin y la policy de la
-        tabla lo vuelve a exigir del lado de la base.
-      */}
-      {esAdmin && (
-        <Campo
-          etiqueta="Link de contacto (sólo admin)"
-          ayuda={
-            `Si lo completás, el botón deja de abrir WhatsApp y lleva a este link. ` +
-            `Para lo que se encarga por formulario. Vacío = WhatsApp. ` +
-            `Dominios habilitados: ${hostsPermitidos().join(", ")}.`
-          }
-        >
-          <input
-            name="url_contacto"
-            type="url"
-            inputMode="url"
-            maxLength={500}
-            placeholder="https://…"
-            defaultValue={inicial?.url_contacto ?? ""}
-            className={CAMPO}
-          />
-        </Campo>
-      )}
-
-      {/* ─────────── Fotos ─────────── */}
-
-      <Campo
-        etiqueta={editando ? "Fotos" : "Fotos (obligatorio)"}
-        ayuda="Hasta 6. Se achican solas antes de subirse."
-      >
-        <input
-          type="file"
-          accept="image/*"
-          multiple
-          disabled={subiendo || fotos.length >= 6}
-          onChange={(e) => e.target.files && subirFotos(e.target.files)}
-          className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-acento-suave file:px-3 file:py-2 file:text-sm"
-        />
-        {subiendo && <p className="text-sm text-texto-suave mt-2">Subiendo…</p>}
-        {fotos.length > 0 ? (
-          <p className="text-sm text-precio mt-2">
-            {fotos.length} foto{fotos.length > 1 ? "s" : ""} lista
-            {fotos.length > 1 ? "s" : ""}.
-          </p>
-        ) : (
-          !editando && (
-            <p className="text-sm text-texto-suave mt-2">
-              Hace falta al menos una. Una publicación sin foto casi no recibe
-              consultas.
-            </p>
-          )
-        )}
-        {fotos.map((f) => (
-          <input key={f} type="hidden" name="fotos" value={f} />
-        ))}
-      </Campo>
-
-      {/* ─────────── Dónde ─────────── */}
-
       <Campo
         etiqueta="¿Dónde lo entregás?"
+        error={errorDe("zonas")}
         ayuda={
           zonasDelPerfil.length > 0 && !inicial
             ? "Vienen marcadas las de tu perfil. Podés recortarlas para esta publicación."
@@ -563,110 +641,6 @@ export function FormularioPublicar({
       >
         <SelectorZonas nombre="zonas" seleccionadas={zonas} alCambiar={setZonas} />
       </Campo>
-
-      {zonas.includes("caba") && (
-        <Campo etiqueta="Barrio de CABA">
-          <select
-            name="barrio"
-            className={CAMPO}
-            defaultValue={inicial?.barrio ?? ""}
-          >
-            <option value="">Sin especificar</option>
-            {ZONAS.caba.barrios.map((b) => (
-              <option key={b} value={b}>{b}</option>
-            ))}
-          </select>
-        </Campo>
-      )}
-
-      {salas.length > 0 && (
-        <Campo
-          etiqueta="¿Lo llevás a alguna sala?"
-          ayuda="Es la forma más cómoda de entregar: se lo das en el entrenamiento."
-        >
-          <select
-            name="sala_entrega_id"
-            className={CAMPO}
-            defaultValue={inicial?.sala_entrega_id ?? ""}
-          >
-            <option value="">No, coordino por WhatsApp</option>
-            {salas.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.nombre}
-                {s.barrio ? ` — ${s.barrio}` : ""}
-              </option>
-            ))}
-          </select>
-        </Campo>
-      )}
-
-      <Campo
-        etiqueta="Ubicación aproximada en el mapa"
-        ayuda={`Opcional. Se muestra un círculo de ${RADIO_DISPLAY_M} m, nunca tu dirección exacta.`}
-      >
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={pedirUbicacion}
-            className="rounded-lg border border-borde px-3 py-2 text-sm hover:border-acento"
-          >
-            Usar mi ubicación actual
-          </button>
-          <button
-            type="button"
-            onClick={() => setMostrarMapa((v) => !v)}
-            className="rounded-lg border border-borde px-3 py-2 text-sm hover:border-acento"
-          >
-            {mostrarMapa ? "Ocultar el mapa" : "Marcar en el mapa"}
-          </button>
-          {ubicacion && (
-            <button
-              type="button"
-              onClick={() => {
-                setUbicacion(null);
-                setErrorUbicacion("");
-              }}
-              className="rounded-lg border border-borde px-3 py-2 text-sm text-texto-suave hover:border-alerta hover:text-alerta"
-            >
-              Quitar
-            </button>
-          )}
-        </div>
-
-        {errorUbicacion && (
-          <p className="text-sm text-alerta mt-2">{errorUbicacion}</p>
-        )}
-
-        {ubicacion && (
-          <p className="text-sm text-precio mt-2">
-            Listo. Se va a mostrar una zona aproximada, corrida al azar.
-          </p>
-        )}
-
-        {mostrarMapa && (
-          <div className="mt-2">
-            <MapaSelector
-              valor={ubicacion}
-              alElegir={(p) => {
-                setUbicacion(p);
-                setErrorUbicacion("");
-              }}
-            />
-            <p className="text-xs text-texto-suave mt-1">
-              Tocá el mapa donde se retira. No hace falta precisión: lo que se
-              publica es el círculo, no el punto.
-            </p>
-          </div>
-        )}
-        {ubicacion && (
-          <>
-            <input type="hidden" name="lat_aprox" value={ubicacion.lat} />
-            <input type="hidden" name="lng_aprox" value={ubicacion.lng} />
-          </>
-        )}
-      </Campo>
-
-      {/* ─────────── Contacto ─────────── */}
 
       {/*
         El teléfono es del perfil, no de la publicación: se pide una sola vez.
@@ -683,14 +657,250 @@ export function FormularioPublicar({
       ) : (
         <Campo
           etiqueta="Tu WhatsApp"
+          error={errorDe("telefono")}
           ayuda="Se guarda en tu perfil y se usa en todas tus publicaciones. No se muestra en la página: aparece detrás de un botón."
         >
           <CampoTelefono requerido className={CAMPO} />
         </Campo>
       )}
 
-      {estado.error && (
-        <p className="rounded-lg border border-alerta/40 bg-alerta/10 px-3 py-2 text-sm text-alerta">
+      <Campo
+        etiqueta="Descripción"
+        para="descripcion"
+        opcional
+        ayuda="El uso que tuvo, si tiene algún detalle, por qué lo vendés."
+      >
+        <textarea
+          id="descripcion"
+          name="descripcion"
+          rows={3}
+          maxLength={2000}
+          defaultValue={inicial?.descripcion ?? ""}
+          className={`${CAMPO} py-3`}
+        />
+      </Campo>
+
+      {/* ─────────── Lo que suma pero no hace falta ─────────── */}
+
+      {/* Cerrado, sus campos se mandan igual. Si uno no valida, se abre: el
+          navegador no puede señalar algo que no se ve. */}
+      <details
+        open={editando}
+        onInvalidCapture={(e) => {
+          e.currentTarget.open = true;
+        }}
+        className="rounded-2xl bg-fondo-sutil"
+      >
+        <summary className="min-h-14 px-4 py-3 cursor-pointer font-bold">
+          Agregar más datos
+          <span className="font-normal text-texto-suave"> (opcional)</span>
+        </summary>
+
+        <div className="space-y-8 px-4 pt-3 pb-6">
+          <div className="grid grid-cols-2 gap-4">
+            <Campo etiqueta="Marca" para="marca">
+              <input
+                id="marca"
+                name="marca"
+                list="marcas"
+                value={marca}
+                onChange={(e) => setMarca(e.target.value)}
+                className={CAMPO}
+              />
+              <datalist id="marcas">
+                {MARCAS_SUGERIDAS.map((m) => (
+                  <option key={m} value={m} />
+                ))}
+              </datalist>
+            </Campo>
+
+            <Campo etiqueta="Año" para="anio" error={errorDe("anio")}>
+              <input
+                id="anio"
+                name="anio"
+                type="number"
+                min={ANIO_MINIMO}
+                max={anioMaximo()}
+                defaultValue={inicial?.anio ?? ""}
+                className={CAMPO}
+              />
+            </Campo>
+          </div>
+
+          {meta && (TIPOS_CON_EMPUNADURA as readonly string[]).includes(tipo) && (
+            <Campo etiqueta="Empuñadura" para="empunadura">
+              <select
+                id="empunadura"
+                name="empunadura"
+                className={CAMPO}
+                defaultValue={inicial?.empunadura ?? ""}
+              >
+                <option value="">No sé</option>
+                {Object.entries(EMPUNADURAS).map(([id, l]) => (
+                  <option key={id} value={id}>{l}</option>
+                ))}
+              </select>
+            </Campo>
+          )}
+
+          {meta?.proteccion && (
+            <Campo
+              etiqueta="Nivel de protección"
+              para="nivel_proteccion"
+              ayuda="Está en la etiqueta cosida por dentro."
+            >
+              <select
+                id="nivel_proteccion"
+                name="nivel_proteccion"
+                className={CAMPO}
+                defaultValue={inicial?.nivel_proteccion ?? "no_aplica"}
+              >
+                {Object.entries(NIVELES_PROTECCION).map(([id, l]) => (
+                  <option key={id} value={id}>{l}</option>
+                ))}
+              </select>
+            </Campo>
+          )}
+
+          {zonas.includes("caba") && (
+            <Campo etiqueta="Barrio de CABA" para="barrio">
+              <select
+                id="barrio"
+                name="barrio"
+                className={CAMPO}
+                defaultValue={inicial?.barrio ?? ""}
+              >
+                <option value="">Sin especificar</option>
+                {ZONAS.caba.barrios.map((b) => (
+                  <option key={b} value={b}>{b}</option>
+                ))}
+              </select>
+            </Campo>
+          )}
+
+          {salas.length > 0 && (
+            <Campo
+              etiqueta="¿Lo llevás a alguna sala?"
+              para="sala_entrega_id"
+              ayuda="Es la forma más cómoda de entregar: se lo das en el entrenamiento."
+            >
+              <select
+                id="sala_entrega_id"
+                name="sala_entrega_id"
+                className={CAMPO}
+                defaultValue={inicial?.sala_entrega_id ?? ""}
+              >
+                <option value="">No, coordino por WhatsApp</option>
+                {salas.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.nombre}
+                    {s.barrio ? ` — ${s.barrio}` : ""}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+          )}
+
+          <Campo
+            etiqueta="Ubicación aproximada en el mapa"
+            ayuda={`Se muestra un círculo de ${RADIO_DISPLAY_M} m, nunca tu dirección exacta.`}
+          >
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={pedirUbicacion}
+                className="min-h-11 rounded-full border border-texto-suave/50 px-4 text-sm font-medium hover:border-acento"
+              >
+                Usar mi ubicación actual
+              </button>
+              <button
+                type="button"
+                onClick={() => setMostrarMapa((v) => !v)}
+                className="min-h-11 rounded-full border border-texto-suave/50 px-4 text-sm font-medium hover:border-acento"
+              >
+                {mostrarMapa ? "Ocultar el mapa" : "Marcar en el mapa"}
+              </button>
+              {ubicacion && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUbicacion(null);
+                    setErrorUbicacion("");
+                  }}
+                  className="min-h-11 rounded-full border border-texto-suave/50 px-4 text-sm font-medium text-texto-suave hover:border-alerta hover:text-alerta"
+                >
+                  Quitar
+                </button>
+              )}
+            </div>
+
+            {errorUbicacion && (
+              <p className="text-sm text-alerta mt-2">{errorUbicacion}</p>
+            )}
+
+            {ubicacion && (
+              <p className="text-sm text-precio mt-2">
+                Listo. Se va a mostrar una zona aproximada, corrida al azar.
+              </p>
+            )}
+
+            {mostrarMapa && (
+              <div className="mt-2">
+                <MapaSelector
+                  valor={ubicacion}
+                  alElegir={(p) => {
+                    setUbicacion(p);
+                    setErrorUbicacion("");
+                  }}
+                />
+                <p className="text-xs text-texto-suave mt-1">
+                  Tocá el mapa donde se retira. No hace falta precisión: lo que se
+                  publica es el círculo, no el punto.
+                </p>
+              </div>
+            )}
+            {ubicacion && (
+              <>
+                <input type="hidden" name="lat_aprox" value={ubicacion.lat} />
+                <input type="hidden" name="lng_aprox" value={ubicacion.lng} />
+              </>
+            )}
+          </Campo>
+
+          {/*
+            Mandar gente fuera del sitio es exactamente el movimiento de una
+            estafa, así que el campo existe sólo para un admin y la policy de la
+            tabla lo vuelve a exigir del lado de la base.
+          */}
+          {esAdmin && (
+            <Campo
+              etiqueta="Link de contacto (sólo admin)"
+              para="url_contacto"
+              error={errorDe("url_contacto")}
+              ayuda={
+                `Si lo completás, el botón deja de abrir WhatsApp y lleva a este link. ` +
+                `Para lo que se encarga por formulario. Vacío = WhatsApp. ` +
+                `Dominios habilitados: ${hostsPermitidos().join(", ")}.`
+              }
+            >
+              <input
+                id="url_contacto"
+                name="url_contacto"
+                type="url"
+                inputMode="url"
+                maxLength={500}
+                placeholder="https://…"
+                defaultValue={inicial?.url_contacto ?? ""}
+                className={CAMPO}
+              />
+            </Campo>
+          )}
+        </div>
+      </details>
+
+      {/* Si el error es de un campo, ya se muestra al lado de ese campo. */}
+      {estado.error && !estado.campo && (
+        <p role="alert" className="rounded-xl border border-alerta/40 bg-alerta/10 px-4 py-3 text-alerta">
           {estado.error}
         </p>
       )}
@@ -698,7 +908,7 @@ export function FormularioPublicar({
       <button
         type="submit"
         disabled={enviando || subiendo || (!editando && fotos.length === 0)}
-        className="w-full rounded-lg bg-acento text-acento-texto font-medium py-3 hover:opacity-90 disabled:opacity-50"
+        className="w-full min-h-14 rounded-full bg-acento text-acento-texto text-lg font-extrabold hover:opacity-90 disabled:opacity-60"
       >
         {enviando
           ? editando

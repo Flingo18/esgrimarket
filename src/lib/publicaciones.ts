@@ -153,7 +153,4 @@ export async function listarVariantes(p: Agrupable): Promise<PublicacionListada[
   return agrupar(lista).find((g) => g.some((x) => x.id === p.id)) ?? [];
 }
 
-/** URL pública de una foto del bucket. */
-export function urlFoto(path: string): string {
-  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/fotos/${path}`;
-}
+export { urlFoto } from "./fotos";

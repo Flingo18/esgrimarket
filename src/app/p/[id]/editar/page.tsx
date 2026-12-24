@@ -69,7 +69,7 @@ export default async function PaginaEditar({ params }: PageProps<"/p/[id]/editar
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
-      <h1 className="text-2xl font-semibold tracking-tight">Editar publicación</h1>
+      <h1 className="text-4xl font-black tracking-[-0.02em]">Editar publicación</h1>
       <p className="mt-1 text-texto-suave">
         <Link href="/mis-publicaciones" className="text-acento underline">
           Volver a mis publicaciones
