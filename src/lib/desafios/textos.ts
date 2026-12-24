@@ -221,6 +221,21 @@ const desafios = {
       "Contra el mismo rival suman 2 asaltos por mes.",
       "El general es la suma de las tres armas.",
     ],
+    verEsgrimistas: "Esgrimistas",
+    verSalas: "Salas",
+    salas: {
+      intro: "Las salas, ordenadas por los puntos que ganan sus esgrimistas contra gente de otras salas.",
+      vacio: "Todavía no hay asaltos entre salas distintas acá. La primera que gane uno arranca la tabla.",
+      esgrimistas: (n: number) => (n === 1 ? "1 esgrimista" : `${n} esgrimistas`),
+      asaltos: (n: number) => (n === 1 ? "1 asalto" : `${n} asaltos`),
+      tuya: "tu sala",
+      reglas: [
+        "Solo suman los asaltos entre esgrimistas de salas distintas. Entre dos de la misma sala no suma ninguna.",
+        "Cada sala recibe los mismos puntos que su esgrimista en ese asalto.",
+        "Los dos tienen que tener su sala cargada en el perfil cuando se acepta el desafío.",
+        "Si después alguien cambia de sala, esos puntos quedan en la sala por la que tiró.",
+      ],
+    },
   },
   perfil: {
     titulo: "Perfil",

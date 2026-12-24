@@ -108,6 +108,18 @@ export type FilaRanking = {
   mio: boolean;
 };
 
+export type FilaRankingSalas = {
+  id: string;
+  nombre: string;
+  puntos: number;
+  ganados: number;
+  asaltos: number;
+  /** Cuántos de la sala tiraron contra otra. */
+  esgrimistas: number;
+  posicion: number;
+  mia: boolean;
+};
+
 export type SalaLista = { id: string; nombre: string; barrio: string | null; direccion: string | null; zona: string | null };
 
 /** Puntos para estar en cada nivel (índice 0 = nivel 1). Igual que `d_nivel` en la base. */

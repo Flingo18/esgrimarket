@@ -1,31 +1,37 @@
 import { Tarjeta } from "@/components/desafios/ui";
-import type { FilaRanking } from "@/lib/desafios/tipos";
+import type { FilaRanking, FilaRankingSalas } from "@/lib/desafios/tipos";
 import { TEXTOS } from "@/lib/desafios/textos";
 
-/** Los puestos del ranking. Sin asaltos todavía, los tres del podio son huecos del álbum. */
+/** Sin asaltos todavía, los tres del podio son huecos del álbum. */
+function PodioVacio({ texto }: { texto: string }) {
+  return (
+    <div>
+      <p className="text-xl font-extrabold leading-snug text-balance">{texto}</p>
+      <ol className="mt-4 grid grid-cols-3 gap-3 sm:gap-5">
+        {[1, 2, 3].map((n) => (
+          <li
+            key={n}
+            className="grid aspect-square max-h-52 w-full place-content-center justify-items-center rounded-2xl border-[3px] border-dashed border-album-linea bg-album-hondo"
+          >
+            <span className="text-5xl sm:text-7xl font-black leading-none tracking-[-0.03em] tabular-nums">{n}º</span>
+            <span className="mt-2 font-bold">{TEXTOS.desafios.ranking.libre}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+const estiloPuesto = (posicion: number) =>
+  `w-12 py-3 pr-3 pl-1 text-right ${posicion <= 3 ? "text-3xl font-black tracking-[-0.03em]" : "text-lg font-bold text-texto-suave"}`;
+
+/** Los puestos del ranking de esgrimistas. */
 export function TablaRanking({ filas }: { filas: FilaRanking[] }) {
   const t = TEXTOS;
   const td = t.desafios;
   const tr = td.ranking;
 
-  if (filas.length === 0) {
-    return (
-      <div>
-        <p className="text-xl font-extrabold leading-snug text-balance">{tr.vacio}</p>
-        <ol className="mt-4 grid grid-cols-3 gap-3 sm:gap-5">
-          {[1, 2, 3].map((n) => (
-            <li
-              key={n}
-              className="grid aspect-square max-h-52 w-full place-content-center justify-items-center rounded-2xl border-[3px] border-dashed border-album-linea bg-album-hondo"
-            >
-              <span className="text-5xl sm:text-7xl font-black leading-none tracking-[-0.03em] tabular-nums">{n}º</span>
-              <span className="mt-2 font-bold">{tr.libre}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-    );
-  }
+  if (filas.length === 0) return <PodioVacio texto={tr.vacio} />;
 
   return (
     <Tarjeta>
@@ -45,7 +51,7 @@ export function TablaRanking({ filas }: { filas: FilaRanking[] }) {
           <tbody>
             {filas.map((f) => (
               <tr key={f.id} className={`border-t border-borde ${f.mio ? "bg-acento-suave" : ""}`}>
-                <td className={`w-12 py-3 pr-3 pl-1 text-right ${f.posicion <= 3 ? "text-3xl font-black tracking-[-0.03em]" : "text-lg font-bold text-texto-suave"}`}>{f.posicion}</td>
+                <td className={estiloPuesto(f.posicion)}>{f.posicion}</td>
                 <td className="py-3 pr-3 normal-nums">
                   <span className="text-lg font-extrabold leading-tight">{f.nombre}</span>
                   {f.mio && ` (${tr.vos})`}
@@ -61,6 +67,46 @@ export function TablaRanking({ filas }: { filas: FilaRanking[] }) {
           </tbody>
         </table>
       </div>
+    </Tarjeta>
+  );
+}
+
+/** Los puestos del ranking de salas. */
+export function TablaSalas({ filas }: { filas: FilaRankingSalas[] }) {
+  const tr = TEXTOS.desafios.ranking;
+
+  if (filas.length === 0) return <PodioVacio texto={tr.salas.vacio} />;
+
+  return (
+    <Tarjeta>
+      <table className="w-full text-sm tabular-nums">
+        <thead className="text-left text-texto-suave">
+          <tr>
+            <th className="py-2 pr-3 font-medium">
+              <span className="sr-only">{tr.puesto}</span>
+            </th>
+            <th className="py-2 pr-3 font-medium">{tr.sala}</th>
+            <th className="py-2 pr-3 text-right font-medium">{tr.puntos}</th>
+            <th className="py-2 text-right font-medium">{tr.ganados}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {filas.map((f) => (
+            <tr key={f.id} className={`border-t border-borde ${f.mia ? "bg-acento-suave" : ""}`}>
+              <td className={estiloPuesto(f.posicion)}>{f.posicion}</td>
+              <td className="py-3 pr-3 normal-nums">
+                <span className="text-lg font-extrabold leading-tight [overflow-wrap:anywhere]">{f.nombre}</span>
+                {f.mia && ` (${tr.salas.tuya})`}
+                <span className="block text-texto-suave">
+                  {tr.salas.esgrimistas(f.esgrimistas)} · {tr.salas.asaltos(f.asaltos)}
+                </span>
+              </td>
+              <td className="py-3 pr-3 text-right text-2xl font-extrabold">{f.puntos}</td>
+              <td className="py-3 pr-1 text-right">{f.ganados}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </Tarjeta>
   );
 }

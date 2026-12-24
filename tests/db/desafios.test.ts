@@ -1,4 +1,6 @@
 import { strict as assert } from "node:assert";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { describe, test } from "node:test";
 import { type Base, crearBase, crearUsuario, fallaCon } from "./harness.ts";
 
@@ -264,7 +266,7 @@ describe("desafíos: privacidad y permisos", () => {
        from pg_proc where pronamespace = 'public'::regnamespace and (proname like 'd\\_%' or proname like '%desafio%'
          or proname like '%competidor%' or proname like 'ranking%')`,
     );
-    assert.deepEqual(rows.filter((r) => r.anon).map((r) => r.f).sort(), ["ranking_publico"]);
+    assert.deepEqual(rows.filter((r) => r.anon).map((r) => r.f).sort(), ["ranking_publico", "ranking_salas"]);
     assert.deepEqual(rows.filter((r) => r.auth && (r.f.startsWith("d_") || r.f.includes("avisar"))), []);
   });
 
@@ -339,5 +341,77 @@ describe("desafíos: privacidad y permisos", () => {
     await editar("5491122223333");
     const { rows } = await db.query("select telefono_e164, telefono_visible, nombre from public.perfiles where id = $1", [a.user]);
     assert.deepEqual(rows, [{ telefono_e164: "5491122223333", telefono_visible: "11 2222-3333", nombre: "Ana Pérez" }]);
+  });
+});
+
+describe("desafíos: ranking de salas", () => {
+  type FilaSala = { nombre: string; puntos: number; ganados: number; asaltos: number; esgrimistas: number; posicion: number; mia: boolean };
+  const salas = (db: Base, arma: string | null = null, user: string | null = null) =>
+    como<FilaSala[]>(db, user, "select public.ranking_salas($1) as r", [arma]);
+  const crearSala = async (db: Base, nombre: string, situacion = "aprobada") =>
+    (await db.query<{ id: string }>("insert into public.salas (nombre, situacion) values ($1,$2) returning id", [nombre, situacion])).rows[0].id;
+
+  test("suma entre salas distintas; ni en la misma sala ni si a uno le falta", async () => {
+    const db = await crearBase();
+    const [norte, sur] = [await crearSala(db, "Norte"), await crearSala(db, "Sur")];
+    const a = await persona(db, "Ana", 25, { sala: norte });
+    const b = await persona(db, "Bea", 25, { sala: norte });
+    const c = await persona(db, "Cora", 25, { sala: sur });
+    const d = await persona(db, "Dana", 25);
+    await asalto(db, a, b);
+    await asalto(db, a, d);
+    assert.deepEqual(await salas(db), []);
+    await asalto(db, b, c);
+    const r = await salas(db, null, c.user);
+    assert.deepEqual(r.map((f) => [f.nombre, f.puntos, f.ganados, f.asaltos, f.esgrimistas, f.posicion, f.mia]), [
+      ["Norte", 3, 1, 1, 1, 1, false],
+      ["Sur", 1, 0, 1, 1, 2, true],
+    ]);
+    assert.deepEqual(Object.keys(r[0]).sort(), ["asaltos", "esgrimistas", "ganados", "id", "mia", "nombre", "posicion", "puntos"]);
+    assert.equal((await salas(db, "espada")).length, 2);
+    assert.deepEqual(await salas(db, "sable"), []);
+  });
+
+  test("los puntos quedan en la sala por la que tiró, aunque cambie de sala o se dé de baja", async () => {
+    const db = await crearBase();
+    const [norte, sur] = [await crearSala(db, "Norte"), await crearSala(db, "Sur")];
+    const a = await persona(db, "Ana", 25, { sala: norte });
+    const b = await persona(db, "Bea", 25, { sala: sur });
+    const id = await desafiar(db, a, b);
+    await responder(db, b, id);
+    await db.query("update public.competidores set sala_id = $1 where id = $2", [sur, a.id]);
+    await informar(db, a, id);
+    await coincidir(db, b, id);
+    const esperado = [["Norte", 3], ["Sur", 1]];
+    assert.deepEqual((await salas(db)).map((f) => [f.nombre, f.puntos]), esperado);
+    await como(db, a.user, "select public.baja_competidor($1) as r", [a.id]);
+    assert.deepEqual((await salas(db)).map((f) => [f.nombre, f.puntos]), esperado);
+  });
+
+  test("vale el máximo de 2 por mes, no cuentan los suspendidos ni una sala sin aprobar", async () => {
+    const db = await crearBase();
+    const [norte, sur] = [await crearSala(db, "Norte"), await crearSala(db, "Sur")];
+    const a = await persona(db, "Ana", 25, { sala: norte });
+    const b = await persona(db, "Bea", 25, { sala: sur });
+    for (let i = 0; i < 3; i++) await asalto(db, a, b);
+    assert.deepEqual((await salas(db)).map((f) => [f.nombre, f.puntos]), [["Norte", 6], ["Sur", 2]]);
+    await db.query("update public.competidores set suspendido = true where id = $1", [a.id]);
+    assert.deepEqual((await salas(db)).map((f) => f.nombre), ["Sur"]);
+    await db.query("update public.salas set situacion = 'pendiente' where id = $1", [norte]);
+    assert.deepEqual(await salas(db), []);
+  });
+
+  test("al instalarlo toma los desafíos ya aceptados, y correrlo dos veces no cambia nada", async () => {
+    const db = await crearBase();
+    const [norte, sur] = [await crearSala(db, "Norte"), await crearSala(db, "Sur")];
+    const a = await persona(db, "Ana", 25, { sala: norte });
+    const b = await persona(db, "Bea", 25, { sala: sur });
+    await asalto(db, a, b);
+    await db.exec("update public.desafios set sala_retador_id = null, sala_desafiado_id = null");
+    assert.deepEqual(await salas(db), []);
+    const sql = await readFile(join(import.meta.dirname, "..", "..", "supabase", "ranking-de-salas.sql"), "utf8");
+    await db.exec(sql);
+    await db.exec(sql);
+    assert.deepEqual((await salas(db)).map((f) => [f.nombre, f.puntos]), [["Norte", 3], ["Sur", 1]]);
   });
 });
