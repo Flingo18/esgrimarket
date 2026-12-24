@@ -225,7 +225,7 @@ const desafios = {
     reglas: [
       "Ganarle a alguien de tu nivel da 3 puntos. Hasta 6 si es de más nivel y 1 si es de mucho menos.",
       "Perder contra alguien de tu nivel o más da 1 punto. Contra alguien de menos nivel, 0 o resta 1.",
-      "Contra el mismo rival suman 2 asaltos por mes.",
+      "Contra la misma persona, solo los 2 primeros asaltos de cada mes dan puntos. Pueden tirar más, pero esos valen 0.",
       "El general es la suma de las tres armas.",
     ],
     niveles: {
