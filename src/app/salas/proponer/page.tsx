@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { esPaisSala } from "@/lib/paises";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 import { FormularioSala } from "./formulario";
 
 export const metadata: Metadata = { title: "Proponer una sala" };
 
-export default async function PaginaProponerSala() {
+export default async function PaginaProponerSala({ searchParams }: PageProps<"/salas/proponer">) {
+  const { pais } = await searchParams;
   const supabase = await crearClienteServidor();
   const {
     data: { user },
@@ -52,7 +54,7 @@ export default async function PaginaProponerSala() {
       )}
 
       <div className="mt-8">
-        <FormularioSala />
+        <FormularioSala paisInicial={esPaisSala(pais) ? pais : "AR"} />
       </div>
 
       <p className="mt-8 text-sm text-texto-suave">

@@ -43,7 +43,7 @@ export default async function PaginaEditarSala({
   const admin = crearClienteAdmin();
   const { data: sala } = await admin
     .from("salas")
-    .select("id, nombre, direccion, barrio, zona, telefono, instagram, nota, lat, lng, activa, situacion, propuesta_por")
+    .select("id, nombre, direccion, barrio, pais, zona, telefono, instagram, nota, lat, lng, activa, situacion, propuesta_por")
     .eq("id", id)
     .single();
 

@@ -74,6 +74,7 @@ export type Database = {
           activa: boolean;
           situacion: string;
           propuesta_por: string | null;
+          pais: string;
           zona: string | null;
           nota: string | null;
           creado_en: string;
@@ -92,6 +93,7 @@ export type Database = {
           activa?: boolean;
           situacion?: string;
           propuesta_por?: string | null;
+          pais?: string;
           zona?: string | null;
           nota?: string | null;
           creado_en?: string;

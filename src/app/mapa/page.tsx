@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 
 import { MapaCargador } from "@/components/mapa-cargador";
@@ -8,6 +9,13 @@ import {
   TIPOS_POR_CATEGORIA,
   type Categoria,
 } from "@/lib/taxonomy";
+import {
+  ENCUADRE_TODOS,
+  LISTA_PAISES,
+  PAISES_SALAS,
+  TODOS,
+  paisDelMapa,
+} from "@/lib/paises";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
@@ -16,7 +24,7 @@ export const metadata: Metadata = {
   openGraph: { url: "/mapa" },
   title: "Mapa de salas",
   description:
-    "Dónde se practica esgrima en Argentina, y dónde se puede retirar lo que está publicado.",
+    "Dónde se practica esgrima en Argentina y en Latinoamérica, y dónde se puede retirar lo que está publicado.",
 };
 
 export default async function PaginaMapa({
@@ -32,12 +40,15 @@ export default async function PaginaMapa({
   const tipo =
     categoria && tipoCrudo in TIPOS_POR_CATEGORIA[categoria] ? tipoCrudo : "";
 
+  const pais = paisDelMapa(params.pais, (await headers()).get("x-vercel-ip-country"));
+  const nombreDelPais = pais === TODOS ? "Latinoamérica" : PAISES_SALAS[pais].nombre;
+
   const supabase = await crearClienteServidor();
 
-  const [{ data: salas }, { data: publicaciones }] = await Promise.all([
+  const [{ data: todasLasSalas }, { data: publicaciones }] = await Promise.all([
     supabase
       .from("salas")
-      .select("id, nombre, direccion, barrio, telefono, lat, lng")
+      .select("id, nombre, direccion, barrio, telefono, lat, lng, pais")
       .eq("activa", true)
       .order("nombre"),
     // La RLS ya limita a lo activo, no vencido y con foto.
@@ -56,11 +67,15 @@ export default async function PaginaMapa({
     })(),
   ]);
 
+  const salas = (todasLasSalas ?? []).filter((s) => pais === TODOS || s.pais === pais);
+  const cuantasEn = new Map<string, number>();
+  for (const s of todasLasSalas ?? []) cuantasEn.set(s.pais, (cuantasEn.get(s.pais) ?? 0) + 1);
+
   // Una sala sin coordenada se lista abajo pero no se dibuja: poner una
   // chinche en el centro del partido mandaría gente a un lugar equivocado.
-  const conMapa: SalaMapa[] = (salas ?? [])
-    .filter((s): s is SalaMapa => s.lat !== null && s.lng !== null)
-    .map((s) => ({ ...s }));
+  const conMapa: SalaMapa[] = salas.flatMap(({ lat, lng, ...s }) =>
+    lat !== null && lng !== null ? [{ ...s, lat, lng }] : [],
+  );
 
   // Una publicación puede entregarse en más de un lugar: donde está quien
   // vende y, si la eligió, la sala. Se dibujan todos, agrupados por punto,
@@ -127,7 +142,7 @@ export default async function PaginaMapa({
             </h1>
             <p className="mt-4 text-lg leading-snug max-w-[36ch] text-pretty">
               {ver === "salas"
-                ? "Dónde se practica esgrima en Argentina."
+                ? `Dónde se practica esgrima en ${nombreDelPais}.`
                 : "Dónde se puede retirar lo que está publicado."}
             </p>
 
@@ -136,7 +151,7 @@ export default async function PaginaMapa({
             <div className="mt-5 inline-flex rounded-full bg-album-hondo p-1">
               {(
                 [
-                  ["salas", `Salas (${conMapa.length})`],
+                  ["salas", "Salas"],
                   ["productos", "Productos"],
                 ] as const
               ).map(([v, etiqueta]) => (
@@ -192,8 +207,29 @@ export default async function PaginaMapa({
               /* El acceso va ANTES de la lista y como botón, no como renglón al
                  pie: tres personas pidieron que les agregaran su sala sin haber
                  visto el enlace que estaba abajo de todo. */
-              <div className="mt-5">
-                <p className="max-w-[44ch]">
+              <div className="mt-4">
+                <form key={pais} className="flex gap-2">
+                  <select
+                    name="pais"
+                    aria-label="País"
+                    defaultValue={pais}
+                    className="papel min-h-11 min-w-0 flex-1 rounded-xl px-3.5 text-base"
+                  >
+                    <option value={TODOS}>Todos los países ({todasLasSalas?.length ?? 0})</option>
+                    {LISTA_PAISES.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.nombre} ({cuantasEn.get(p.id) ?? 0})
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="submit"
+                    className="min-h-11 rounded-xl bg-white text-tinta font-extrabold px-4 hover:bg-amarillo"
+                  >
+                    Filtrar
+                  </button>
+                </form>
+                <p className="mt-5 max-w-[44ch]">
                   ¿Falta tu club? Cargalo vos: esto lo arma la comunidad, no la
                   administración, que sólo lo revisa y lo publica.{" "}
                   <Link href="/como-funciona" className={enlaceBlanco}>
@@ -201,7 +237,7 @@ export default async function PaginaMapa({
                   </Link>
                 </p>
                 <Link
-                  href="/salas/proponer"
+                  href={pais === TODOS ? "/salas/proponer" : `/salas/proponer?pais=${pais}`}
                   className="mt-4 inline-flex min-h-12 items-center rounded-full bg-amarillo px-6 text-lg font-extrabold text-tinta hover:bg-white"
                 >
                   Agregar mi sala
@@ -215,6 +251,14 @@ export default async function PaginaMapa({
             <MapaCargador
               salas={ver === "salas" ? conMapa : []}
               zonas={ver === "productos" ? zonas : []}
+              // Los productos se entregan todos en Argentina.
+              encuadre={
+                ver === "productos"
+                  ? PAISES_SALAS.AR
+                  : pais === TODOS
+                    ? ENCUADRE_TODOS
+                    : PAISES_SALAS[pais]
+              }
             />
           </div>
         </div>
@@ -222,10 +266,22 @@ export default async function PaginaMapa({
         {ver === "salas" ? (
           <section className="mt-12">
             <h2 className="text-3xl sm:text-4xl font-black tracking-[-0.02em]">
-              Todas las salas
+              {salas.length === 0
+                ? `Todavía no hay salas de ${nombreDelPais}`
+                : pais === TODOS
+                  ? "Todas las salas"
+                  : `Salas de ${nombreDelPais}`}
             </h2>
+            {salas.length === 0 && (
+              <p className="mt-3 max-w-[60ch] text-lg">
+                Si conocés una, agregala vos y va a ser la primera.{" "}
+                <Link href={`/mapa?pais=${TODOS}`} className={enlaceBlanco}>
+                  Ver las de todos los países
+                </Link>
+              </p>
+            )}
             <ul className="mt-5 grid gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
-              {(salas ?? []).map((s) => {
+              {salas.map((s) => {
                 const enMapa = s.lat !== null && s.lng !== null;
                 const pendientesDeSala = correccionesPorSala.get(s.id) ?? 0;
                 return (

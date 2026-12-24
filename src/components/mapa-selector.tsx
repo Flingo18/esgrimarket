@@ -4,6 +4,7 @@ import { divIcon } from "leaflet";
 import { Circle, MapContainer, Marker, TileLayer, useMapEvents } from "react-leaflet";
 
 import { CENTRO_MAPA, RADIO_DISPLAY_M, difuminarUbicacion, type Punto } from "@/lib/geo";
+import type { Encuadre } from "@/lib/paises";
 
 import "leaflet/dist/leaflet.css";
 
@@ -41,16 +42,19 @@ export default function MapaSelector({
   valor,
   alElegir,
   difuminar = true,
+  encuadre = { centro: CENTRO_MAPA, zoom: 11 },
 }: {
   valor: Punto | null;
   alElegir: (p: Punto) => void;
   /** false para salas: ahí la dirección es pública y exacta. */
   difuminar?: boolean;
+  /** Dónde abre mientras no haya un punto marcado. */
+  encuadre?: Encuadre;
 }) {
   return (
     <MapContainer
-      center={valor ? [valor.lat, valor.lng] : [CENTRO_MAPA.lat, CENTRO_MAPA.lng]}
-      zoom={valor ? 14 : 11}
+      center={valor ? [valor.lat, valor.lng] : [encuadre.centro.lat, encuadre.centro.lng]}
+      zoom={valor ? 14 : encuadre.zoom}
       scrollWheelZoom={false}
       className="h-72 w-full rounded-lg border border-borde z-0 cursor-crosshair"
     >

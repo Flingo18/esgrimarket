@@ -2,6 +2,8 @@
 
 import dynamic from "next/dynamic";
 
+import type { Encuadre } from "@/lib/paises";
+
 import type { SalaMapa, ZonaMapa } from "./mapa";
 
 /**
@@ -18,6 +20,8 @@ const Mapa = dynamic(() => import("./mapa"), {
   ),
 });
 
-export function MapaCargador(props: { salas: SalaMapa[]; zonas: ZonaMapa[] }) {
-  return <Mapa {...props} />;
+export function MapaCargador(props: { salas: SalaMapa[]; zonas: ZonaMapa[]; encuadre: Encuadre }) {
+  // Leaflet sólo mira el centro al crearse: con otra `key` se arma de nuevo.
+  const { centro, zoom } = props.encuadre;
+  return <Mapa key={`${centro.lat},${centro.lng},${zoom}`} {...props} />;
 }

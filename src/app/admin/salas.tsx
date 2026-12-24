@@ -6,6 +6,7 @@ import { useActionState } from "react";
 
 import { moderarSala } from "@/acciones/salas";
 import { ZONAS, type ZonaId } from "@/lib/geo";
+import { nombrePais } from "@/lib/paises";
 
 
 /** Quién propuso la fila, ya resuelto a algo legible. */
@@ -17,6 +18,7 @@ export type SalaPendiente = {
   nombre: string;
   direccion: string | null;
   barrio: string | null;
+  pais: string;
   zona: string | null;
   telefono: string | null;
   instagram: string | null;
@@ -38,6 +40,7 @@ export function FilaSalaPendiente({
     s.direccion,
     s.barrio,
     s.zona ? ZONAS[s.zona as ZonaId]?.label : null,
+    s.pais !== "AR" ? nombrePais(s.pais) : null,
   ]
     .filter(Boolean)
     .join(", ");

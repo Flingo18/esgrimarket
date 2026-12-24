@@ -28,7 +28,7 @@ export default async function PaginaCorregirSala({
   const [{ data: sala }, { data: esAdmin }] = await Promise.all([
     admin
       .from("salas")
-      .select("id, nombre, direccion, barrio, zona, telefono, instagram, nota, lat, lng, activa, propuesta_por, situacion")
+      .select("id, nombre, direccion, barrio, pais, zona, telefono, instagram, nota, lat, lng, activa, propuesta_por, situacion")
       .eq("id", id)
       .single(),
     supabase.rpc("es_admin"),

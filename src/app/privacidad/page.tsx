@@ -142,7 +142,9 @@ export default function PaginaPrivacidad() {
           </li>
           <li>
             <strong className="text-texto">Vercel</strong> aloja el sitio y ve
-            las direcciones IP de las visitas, como cualquier servidor web.
+            las direcciones IP de las visitas, como cualquier servidor web. Con
+            eso nos dice desde qué país te conectás, para abrir el mapa ahí. No
+            lo guardamos.
           </li>
           <li>
             <strong className="text-texto">Gmail</strong> envía los mails con el

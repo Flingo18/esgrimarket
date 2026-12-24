@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 
 import { actualizarSala, proponerSala } from "@/acciones/salas";
 import { ZONAS, ZONAS_AMBA, ZONAS_PROVINCIAS, type Punto } from "@/lib/geo";
+import { LISTA_PAISES, PAISES_SALAS, esPaisSala, nombrePais, type PaisSalaId } from "@/lib/paises";
 
 const CAMPO =
   "w-full rounded-lg border border-borde bg-fondo-elevado px-3 py-2.5 " +
@@ -42,6 +43,7 @@ export type SalaEditable = {
   nombre: string;
   direccion: string | null;
   barrio: string | null;
+  pais: string;
   zona: string | null;
   telefono: string | null;
   instagram: string | null;
@@ -58,10 +60,12 @@ export type SalaEditable = {
  */
 export function FormularioSala({
   inicial,
+  paisInicial = "AR",
   puedeEditar = true,
   esAdmin = false,
 }: {
   inicial?: SalaEditable;
+  paisInicial?: PaisSalaId;
   puedeEditar?: boolean;
   esAdmin?: boolean;
 }) {
@@ -71,6 +75,7 @@ export function FormularioSala({
     editando ? actualizarSala : proponerSala,
     {},
   );
+  const [pais, setPais] = useState<string>(inicial?.pais ?? paisInicial);
   const [zona, setZona] = useState(inicial?.zona ?? "");
   const [punto, setPunto] = useState<Punto | null>(
     inicial?.lat != null && inicial?.lng != null
@@ -109,7 +114,35 @@ export function FormularioSala({
         />
       </Campo>
 
-      <Campo etiqueta="Zona">
+      {/* El país no se corrige por votos: lo cambia quien la cargó o la
+          administración. */}
+      {!sugiriendo ? (
+        <Campo etiqueta="País">
+          <select name="pais" required value={pais} onChange={(e) => setPais(e.target.value)} className={CAMPO}>
+            {LISTA_PAISES.map((p) => (
+              <option key={p.id} value={p.id}>{p.nombre}</option>
+            ))}
+          </select>
+        </Campo>
+      ) : (
+        pais !== "AR" && <p className="text-sm text-texto-suave">País: {nombrePais(pais)}</p>
+      )}
+
+      {/* Las zonas son las provincias argentinas; afuera alcanza con la ciudad,
+          que se guarda en el mismo lugar que el barrio. */}
+      {pais !== "AR" && (
+        <Campo etiqueta="Ciudad">
+          <input
+            name="barrio"
+            required
+            maxLength={80}
+            defaultValue={inicial?.pais === pais ? (inicial.barrio ?? "") : ""}
+            className={CAMPO}
+          />
+        </Campo>
+      )}
+
+      {pais === "AR" && <Campo etiqueta="Zona">
         <select
           name="zona"
           required
@@ -129,9 +162,9 @@ export function FormularioSala({
             ))}
           </optgroup>
         </select>
-      </Campo>
+      </Campo>}
 
-      {zona === "caba" && (
+      {pais === "AR" && zona === "caba" && (
         <Campo etiqueta="Barrio">
           <select name="barrio" className={CAMPO} defaultValue={inicial?.barrio ?? ""}>
             <option value="">Sin especificar</option>
@@ -165,7 +198,13 @@ export function FormularioSala({
         etiqueta="Ubicación en el mapa"
         ayuda="Tocá dónde está. Acá el punto es exacto: es un club, no un domicilio particular."
       >
-        <MapaSelector valor={punto} alElegir={setPunto} difuminar={false} />
+        <MapaSelector
+          key={pais}
+          valor={punto}
+          alElegir={setPunto}
+          difuminar={false}
+          encuadre={pais !== "AR" && esPaisSala(pais) ? PAISES_SALAS[pais] : undefined}
+        />
         {punto && (
           <>
             <input type="hidden" name="lat" value={punto.lat} />

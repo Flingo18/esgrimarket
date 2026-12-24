@@ -7,8 +7,21 @@ import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { ZONAS } from "@/lib/geo";
 import { diferencias } from "@/lib/correcciones";
+import { esPaisSala } from "@/lib/paises";
 
 export type EstadoSala = { error?: string; ok?: string };
+
+/** Las zonas son las provincias argentinas: afuera va la ciudad, en `barrio`. */
+function ubicacionDe(
+  pais: string,
+  zona: string | null,
+  barrio: string | null,
+): { error: string } | { zona: string | null; barrio: string | null } {
+  if (pais !== "AR") {
+    return barrio ? { zona: null, barrio } : { error: "Poné la ciudad." };
+  }
+  return zona && zona in ZONAS ? { zona, barrio } : { error: "Elegí la zona." };
+}
 
 /**
  * Propone una sala nueva. Queda pendiente hasta que un admin la apruebe.
@@ -37,8 +50,10 @@ export async function proponerSala(
     return { error: "Poné el nombre de la sala." };
   }
 
-  const zona = texto("zona");
-  if (!zona || !(zona in ZONAS)) return { error: "Elegí la zona." };
+  const pais = texto("pais") ?? "AR";
+  if (!esPaisSala(pais)) return { error: "Elegí el país." };
+  const ubicacion = ubicacionDe(pais, texto("zona"), texto("barrio"));
+  if ("error" in ubicacion) return ubicacion;
 
   const lat = texto("lat");
   const lng = texto("lng");
@@ -46,8 +61,8 @@ export async function proponerSala(
   const { error } = await supabase.from("salas").insert({
     nombre,
     direccion: texto("direccion"),
-    barrio: texto("barrio"),
-    zona,
+    pais,
+    ...ubicacion,
     telefono: texto("telefono"),
     instagram: texto("instagram"),
     nota: texto("nota"),
@@ -98,28 +113,10 @@ export async function actualizarSala(
   const nombre = texto("nombre");
   if (!nombre || nombre.length < 3) return { error: "Poné el nombre de la sala." };
 
-  const zona = texto("zona");
-  if (!zona || !(zona in ZONAS)) return { error: "Elegí la zona." };
-
-  const lat = texto("lat");
-  const lng = texto("lng");
-
-  const propuesto = {
-    nombre,
-    direccion: texto("direccion"),
-    barrio: texto("barrio"),
-    zona,
-    telefono: texto("telefono"),
-    instagram: texto("instagram"),
-    nota: texto("nota"),
-    lat: lat ? Number(lat) : null,
-    lng: lng ? Number(lng) : null,
-  };
-
   const admin = crearClienteAdmin();
   const { data: actual } = await admin
     .from("salas")
-    .select("nombre, direccion, barrio, zona, telefono, instagram, nota, lat, lng, propuesta_por")
+    .select("nombre, direccion, barrio, pais, zona, telefono, instagram, nota, lat, lng, propuesta_por")
     .eq("id", id)
     .single();
 
@@ -128,13 +125,33 @@ export async function actualizarSala(
   const { data: esAdmin } = await supabase.rpc("es_admin");
   const esAutor = actual.propuesta_por === user.id;
 
+  // El país no entra en las correcciones por votos: sin permiso, queda el que está.
+  const pais = esAdmin || esAutor ? (texto("pais") ?? actual.pais) : actual.pais;
+  if (!esPaisSala(pais)) return { error: "Elegí el país." };
+  const ubicacion = ubicacionDe(pais, texto("zona"), texto("barrio"));
+  if ("error" in ubicacion) return ubicacion;
+
+  const lat = texto("lat");
+  const lng = texto("lng");
+
+  const propuesto = {
+    nombre,
+    direccion: texto("direccion"),
+    ...ubicacion,
+    telefono: texto("telefono"),
+    instagram: texto("instagram"),
+    nota: texto("nota"),
+    lat: lat ? Number(lat) : null,
+    lng: lng ? Number(lng) : null,
+  };
+
   if (esAdmin || esAutor) {
     const { error } = await admin
       .from("salas")
       .update(
         esAdmin
-          ? { ...propuesto, activa: datos.get("activa") === "si" }
-          : propuesto,
+          ? { ...propuesto, pais, activa: datos.get("activa") === "si" }
+          : { ...propuesto, pais },
       )
       .eq("id", id);
 

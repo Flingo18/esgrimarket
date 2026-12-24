@@ -68,7 +68,7 @@ export default async function PaginaAdmin({ searchParams }: PageProps<"/admin">)
 
   const { data: salasPendientes } = await admin
     .from("salas")
-    .select("id, nombre, direccion, barrio, zona, telefono, instagram, nota, lat, lng, propuesta_por")
+    .select("id, nombre, direccion, barrio, pais, zona, telefono, instagram, nota, lat, lng, propuesta_por")
     .eq("situacion", "pendiente")
     .order("creado_en", { ascending: true });
 

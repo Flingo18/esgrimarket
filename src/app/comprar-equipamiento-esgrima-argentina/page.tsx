@@ -55,6 +55,7 @@ export default async function PaginaGuiaCompra() {
       .from("salas")
       .select("id", { count: "exact", head: true })
       .eq("situacion", "aprobada")
+      .eq("pais", "AR")
       .eq("activa", true),
   ]);
 

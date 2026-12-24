@@ -3,7 +3,8 @@
 import { divIcon } from "leaflet";
 import { Circle, MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
 
-import { CENTRO_MAPA, RADIO_DISPLAY_M, ZOOM_INICIAL } from "@/lib/geo";
+import { RADIO_DISPLAY_M } from "@/lib/geo";
+import type { Encuadre } from "@/lib/paises";
 
 import "leaflet/dist/leaflet.css";
 
@@ -54,14 +55,16 @@ const iconoSala = divIcon({
 export default function Mapa({
   salas,
   zonas,
+  encuadre,
 }: {
   salas: SalaMapa[];
   zonas: ZonaMapa[];
+  encuadre: Encuadre;
 }) {
   return (
     <MapContainer
-      center={[CENTRO_MAPA.lat, CENTRO_MAPA.lng]}
-      zoom={ZOOM_INICIAL}
+      center={[encuadre.centro.lat, encuadre.centro.lng]}
+      zoom={encuadre.zoom}
       scrollWheelZoom={false}
       className="h-[60vh] lg:h-[70vh] min-h-90 w-full rounded-2xl z-0"
     >
