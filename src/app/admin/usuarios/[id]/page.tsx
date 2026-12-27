@@ -8,7 +8,7 @@ import { crearClienteServidor } from "@/lib/supabase/server";
 import { paisDeE164 } from "@/lib/whatsapp";
 import { ROLES } from "@/lib/roles";
 import { urlFoto } from "@/lib/publicaciones";
-import { etiquetaZonas } from "@/lib/geo";
+import { etiquetaLugar } from "@/lib/ubicacion";
 
 import {
   AccionesCuenta,
@@ -52,13 +52,13 @@ export default async function PaginaCuentaAdmin({
   ] = await Promise.all([
       admin
         .from("perfiles")
-        .select("id, nombre, telefono_visible, telefono_e164, rol, suspendido, motivo_suspension, zonas_entrega, barrio, creado_en")
+        .select("id, nombre, telefono_visible, telefono_e164, rol, suspendido, motivo_suspension, zonas_entrega, barrio, pais, creado_en")
         .eq("id", id)
         .single(),
       admin.auth.admin.getUserById(id),
       admin
         .from("publicaciones")
-        .select("id, titulo, situacion, monto, moneda_base, contactos, unidades, zonas, barrio, creado_en, fotos(path, orden)")
+        .select("id, titulo, situacion, monto, moneda_base, contactos, unidades, pais, zonas, barrio, creado_en, fotos(path, orden)")
         .eq("autor_id", id)
         .order("creado_en", { ascending: false }),
       admin
@@ -126,7 +126,7 @@ export default async function PaginaCuentaAdmin({
 
       {perfil.zonas_entrega.length > 0 && (
         <p className="mt-3 text-sm text-texto-suave">
-          Entrega en {etiquetaZonas(perfil.zonas_entrega, perfil.barrio)}
+          Entrega en {etiquetaLugar({ pais: perfil.pais ?? "AR", zonas: perfil.zonas_entrega, barrio: perfil.barrio })}
         </p>
       )}
 
@@ -185,7 +185,7 @@ export default async function PaginaCuentaAdmin({
                       : `${p.contactos} consultas`}
                   </p>
                   <p className="text-xs text-texto-suave">
-                    {etiquetaZonas(p.zonas, p.barrio)}
+                    {etiquetaLugar(p)}
                   </p>
                 </div>
 

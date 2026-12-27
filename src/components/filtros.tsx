@@ -2,7 +2,9 @@ import { traductor } from "@/lib/idioma/servidor";
 import Link from "next/link";
 
 import { ARMAS, CATEGORIAS } from "@/lib/taxonomy";
-import { ZONAS_AMBA, ZONAS_PROVINCIAS } from "@/lib/geo";
+import { FiltroUbicacion } from "@/components/filtro-ubicacion";
+import { nombrePais } from "@/lib/paises";
+import { etiquetaProvincia, type FiltroLugar, type Lugar, opcionesDeLugar } from "@/lib/ubicacion";
 
 // 16 px y no menos: con letra más chica el iPhone hace zoom solo al tocar.
 const CAMPO =
@@ -66,9 +68,24 @@ function Opciones({
  * Todo queda en la URL, así se puede compartir "todos los sables zurdos" por
  * WhatsApp y funciona sin JavaScript.
  */
-export async function Filtros({ valores }: { valores: Valores }) {
+export async function Filtros({
+  valores,
+  lugar,
+  lugares,
+}: {
+  valores: Valores;
+  /** El que se está aplicando, elegido o por defecto. */
+  lugar: FiltroLugar;
+  lugares: Lugar[];
+}) {
   const tx = await traductor();
-  const hayMas = Boolean(valores.categoria || valores.zona || valores.orden);
+  const opciones = opcionesDeLugar(lugares, lugar);
+  const conCuenta = (lista: { id: string; cuantas: number }[], texto: (id: string) => string) =>
+    lista
+      .map((o) => ({ id: o.id, nombre: texto(o.id), cuantas: o.cuantas }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, tx.idioma))
+      .map((o) => ({ id: o.id, texto: `${o.nombre} (${o.cuantas})` }));
+  const hayMas = Boolean(valores.categoria || valores.orden);
 
   return (
     <div className="space-y-2.5">
@@ -87,11 +104,19 @@ export async function Filtros({ valores }: { valores: Valores }) {
 
       {/* `key`: los campos no están controlados, y al entrar por otro enlace
           se quedaban con lo que tenían escrito antes. */}
-      <form key={JSON.stringify(valores)} className="space-y-2.5 pt-1.5">
+      <form key={JSON.stringify([valores, lugar])} className="space-y-2.5 pt-1.5">
         {valores.arma && <input type="hidden" name="arma" value={valores.arma} />}
         {valores.mano && <input type="hidden" name="mano" value={valores.mano} />}
 
-        <div className="flex gap-2">
+        <FiltroUbicacion
+          valor={lugar}
+          paises={conCuenta(opciones.paises, (id) => tx(nombrePais(id)))}
+          provincias={conCuenta(opciones.provincias, (id) => etiquetaProvincia(id, lugar.pais ?? "AR", tx))}
+          ciudades={conCuenta(opciones.ciudades, (id) => id)}
+          className={CAMPO}
+        />
+
+        <div className="flex gap-2 pt-1">
           <input
             type="search"
             name="q"
@@ -125,27 +150,6 @@ export async function Filtros({ valores }: { valores: Valores }) {
               {Object.entries(CATEGORIAS).map(([id, label]) => (
                 <option key={id} value={id}>{tx(label)}</option>
               ))}
-            </select>
-
-            <select
-              name="zona"
-              aria-label={tx("Zona")}
-              defaultValue={valores.zona ?? ""}
-              className={CAMPO}
-            >
-              <option value="">{tx("Cualquier zona")}</option>
-              {/* Agrupado: sin esto son 27 opciones seguidas y encontrar la
-                  propia provincia se vuelve una lectura larga. */}
-              <optgroup label={tx("Buenos Aires")}>
-                {ZONAS_AMBA.map(([id, z]) => (
-                  <option key={id} value={id}>{tx(z.label)}</option>
-                ))}
-              </optgroup>
-              <optgroup label={tx("Resto del país")}>
-                {ZONAS_PROVINCIAS.map(([id, z]) => (
-                  <option key={id} value={id}>{tx(z.label)}</option>
-                ))}
-              </optgroup>
             </select>
 
             <select

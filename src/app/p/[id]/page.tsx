@@ -15,7 +15,7 @@ import {
   leyendaCotizacion,
   obtenerCotizacion,
 } from "@/lib/dolar";
-import { etiquetaZonas } from "@/lib/geo";
+import { etiquetaLugar } from "@/lib/ubicacion";
 import { jsonLd } from "@/lib/json-ld";
 import { listarPublicaciones, listarVariantes, urlFoto } from "@/lib/publicaciones";
 import { crearClienteServidor } from "@/lib/supabase/server";
@@ -34,7 +34,7 @@ import {
 const COLUMNAS =
   "id, autor_id, titulo, descripcion, categoria, tipo, armas_compatibles, es_electrica, " +
   "empunadura, talle, nivel_proteccion, mano, marca, anio, estado, moneda_base, " +
-  "monto, unidades, zonas, barrio, situacion, es_oficial, creado_en, contactos, " +
+  "monto, unidades, pais, zonas, barrio, situacion, es_oficial, creado_en, contactos, " +
   "url_contacto, fotos(path, orden), salas(nombre, barrio)";
 
 async function traer(id: string) {
@@ -234,7 +234,7 @@ export default async function PaginaPublicacion({
               </p>
 
               <p className="mt-6 text-4xl font-extrabold tabular-nums">{principal}</p>
-              {equivalente && (
+              {equivalente && p.pais === "AR" && (
                 <p className="mt-1 tabular-nums">
                   ≈ {equivalente}
                   {precio.cotizacion ? ` · ${leyendaCotizacion(precio.cotizacion, tx)}` : ""}
@@ -368,7 +368,7 @@ export default async function PaginaPublicacion({
           />
           <Dato
             nombre={tx("Zona de entrega")}
-            valor={etiquetaZonas(p.zonas as string[], p.barrio as string | null, tx)}
+            valor={etiquetaLugar({ pais: p.pais as string, zonas: p.zonas as string[], barrio: p.barrio as string | null }, tx)}
           />
           <Dato
             nombre={tx("Se retira en")}

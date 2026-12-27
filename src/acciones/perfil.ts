@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
+import { esPaisSala } from "@/lib/paises";
+import { leerZonas, limpiarLugar } from "@/lib/ubicacion";
 import type { CambioFila } from "@/lib/supabase/database.types";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { PAIS_POR_DEFECTO, esPais, normalizarTelefono } from "@/lib/whatsapp";
@@ -29,22 +31,25 @@ export async function guardarPerfil(
   const nombre = String(datos.get("nombre") ?? "").trim().slice(0, 60);
   const telefonoCrudo = String(datos.get("telefono") ?? "").trim();
   const salaId = String(datos.get("sala_id") ?? "").trim() || null;
-  const zonas = datos.getAll("zonas_entrega").map(String).filter(Boolean);
-  const barrio = String(datos.get("barrio") ?? "").trim() || null;
+  const paisCrudo = datos.get("pais_entrega");
+  const pais = esPaisSala(paisCrudo) ? paisCrudo : "AR";
+  const zonas = leerZonas(datos.getAll("zonas_entrega"), pais);
+  const barrio = limpiarLugar(String(datos.get("barrio") ?? "")) || null;
 
   const cambios: CambioFila<"perfiles"> = {
     nombre,
     sala_id: salaId,
+    pais,
     zonas_entrega: zonas,
-    // El barrio sólo tiene sentido si entrega en CABA.
-    barrio: zonas.includes("caba") ? barrio : null,
+    // Una ciudad suelta, sin provincia, no se puede ubicar.
+    barrio: zonas.length > 0 ? barrio : null,
   };
 
   if (telefonoCrudo) {
-    const paisCrudo = datos.get("pais");
+    const paisTelefono = datos.get("pais");
     const tel = normalizarTelefono(
       telefonoCrudo,
-      esPais(paisCrudo) ? paisCrudo : PAIS_POR_DEFECTO,
+      esPais(paisTelefono) ? paisTelefono : PAIS_POR_DEFECTO,
     );
     if (!tel.ok) return { error: tel.error };
     cambios.telefono_e164 = tel.e164;
@@ -60,5 +65,6 @@ export async function guardarPerfil(
 
   revalidatePath("/cuenta");
   revalidatePath("/publicar");
+  revalidatePath("/");
   return { ok: true };
 }

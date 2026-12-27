@@ -7,13 +7,14 @@ import Image from "next/image";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 
 import { actualizarPublicacion, crearPublicacion } from "@/acciones/publicar";
+import type { Lugar } from "@/lib/ubicacion";
 import { hostsPermitidos } from "@/lib/contacto-externo";
 import { formatearARS, formatearUSD } from "@/lib/dolar";
 import { urlFoto } from "@/lib/fotos";
 import { normalizarMonto, tituloAutomatico } from "@/lib/publicar";
-import { RADIO_DISPLAY_M, ZONAS, difuminarUbicacion } from "@/lib/geo";
+import { RADIO_DISPLAY_M, difuminarUbicacion } from "@/lib/geo";
 import { CampoTelefono } from "@/components/campo-telefono";
-import { SelectorZonas } from "@/components/selector-zonas";
+import { SelectorUbicacion } from "@/components/selector-ubicacion";
 import { crearClienteNavegador } from "@/lib/supabase/client";
 import {
   ANIO_MINIMO,
@@ -139,6 +140,7 @@ export type PublicacionEditable = {
   moneda_base: string;
   monto: number;
   unidades: number;
+  pais: string;
   zonas: string[];
   barrio: string | null;
   sala_entrega_id: string | null;
@@ -153,7 +155,7 @@ export function FormularioPublicar({
   pieza = null,
   puedeCargarStock = false,
   esAdmin = false,
-  zonasDelPerfil = [],
+  lugarDelPerfil = { pais: "AR", zonas: [], barrio: null },
 }: {
   telefonoGuardado: string;
   salas: Sala[];
@@ -164,8 +166,8 @@ export function FormularioPublicar({
   puedeCargarStock?: boolean;
   /** Sólo admin: habilita el link de contacto. La policy de la tabla lo exige. */
   esAdmin?: boolean;
-  /** Zonas habituales del perfil: vienen marcadas de entrada. */
-  zonasDelPerfil?: string[];
+  /** El lugar habitual del perfil: viene puesto de entrada. */
+  lugarDelPerfil?: Lugar;
 }) {
   const tx = useTx();
   const editando = Boolean(inicial);
@@ -200,9 +202,8 @@ export function FormularioPublicar({
   const [tituloPropio, setTituloPropio] = useState<string | null>(inicial?.titulo ?? null);
   const automatico = tituloAutomatico({ categoria, tipo, armas, talle, mano, marca });
 
-  const [zonas, setZonas] = useState<string[]>(
-    inicial?.zonas ?? (zonasDelPerfil.length > 0 ? zonasDelPerfil : []),
-  );
+  const lugarInicial: Lugar = inicial ?? lugarDelPerfil;
+  const [pais, setPais] = useState(lugarInicial.pais);
   const [fotos, setFotos] = useState<string[]>(inicial?.fotos ?? []);
   const [subiendo, setSubiendo] = useState(false);
   const [errorFotos, setErrorFotos] = useState("");
@@ -579,7 +580,9 @@ export function FormularioPublicar({
         etiqueta={tx("Precio")}
         para="monto"
         ayuda={
-          monto
+          pais !== "AR"
+            ? tx("En dólares.")
+            : monto
             ? tx("Se publica a {0}. También se muestra en {1}, al blue del día.", moneda === "USD" ? formatearUSD(Number(monto), tx.region) : formatearARS(Number(monto), tx.region), moneda === "USD" ? tx("pesos") : tx("dólares"))
             : tx("Se muestra en pesos y en dólares, al blue del día.")
         }
@@ -593,7 +596,8 @@ export function FormularioPublicar({
             value={moneda}
             onChange={(e) => setMoneda(e.target.value)}
           >
-            {Object.entries(MONEDAS).map(([id, l]) => (
+            {/* Los pesos son los argentinos. */}
+            {Object.entries(MONEDAS).filter(([id]) => id === "USD" || pais === "AR").map(([id, l]) => (
               <option key={id} value={id}>{tx(l)}</option>
             ))}
           </select>
@@ -638,12 +642,23 @@ export function FormularioPublicar({
         etiqueta={tx("¿Dónde lo entregás?")}
         error={errorDe("zonas")}
         ayuda={
-          zonasDelPerfil.length > 0 && !inicial
-            ? tx("Vienen marcadas las de tu perfil. Podés recortarlas para esta publicación.")
-            : tx("Podés marcar más de una.")
+          pais !== "AR"
+            ? undefined
+            : lugarDelPerfil.zonas.length > 0 && !inicial
+              ? tx("Vienen marcadas las de tu perfil. Podés recortarlas para esta publicación.")
+              : tx("Podés marcar más de una.")
         }
       >
-        <SelectorZonas nombre="zonas" seleccionadas={zonas} alCambiar={setZonas} />
+        <SelectorUbicacion
+          nombreZonas="zonas"
+          inicial={lugarInicial}
+          requerido
+          className={CAMPO}
+          alCambiarPais={(p) => {
+            setPais(p);
+            if (p !== "AR") setMoneda("USD");
+          }}
+        />
       </Campo>
 
       {/*
@@ -761,22 +776,6 @@ export function FormularioPublicar({
               >
                 {Object.entries(NIVELES_PROTECCION).map(([id, l]) => (
                   <option key={id} value={id}>{tx(l)}</option>
-                ))}
-              </select>
-            </Campo>
-          )}
-
-          {zonas.includes("caba") && (
-            <Campo etiqueta={tx("Barrio de CABA")} para="barrio">
-              <select
-                id="barrio"
-                name="barrio"
-                className={CAMPO}
-                defaultValue={inicial?.barrio ?? ""}
-              >
-                <option value="">{tx("Sin especificar")}</option>
-                {ZONAS.caba.barrios.map((b) => (
-                  <option key={b} value={b}>{b}</option>
                 ))}
               </select>
             </Campo>
