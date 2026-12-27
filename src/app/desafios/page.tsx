@@ -60,9 +60,7 @@ export default async function MisDesafiosPage() {
                 <li key={a.arma} className="flex items-start justify-between gap-4 py-3 text-sm first:pt-0 last:pb-0">
                   <div>
                     <p className="font-medium">{t.comun.armas[a.arma]}</p>
-                    <p>
-                      {td.nivel(a.nivel)}, {td.rangos[a.nivel]}
-                    </p>
+                    <p>{td.nivel(a.nivel)}</p>
                     <p className="text-texto-suave">{sigue ? td.inicio.siguienteNivel(sigue.faltan, sigue.nivel) : td.inicio.nivelMaximo}</p>
                   </div>
                   <div className="shrink-0 text-right tabular-nums">

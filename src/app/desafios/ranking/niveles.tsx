@@ -2,7 +2,7 @@ import { fechaCorta, Tarjeta } from "@/components/desafios/ui";
 import { TEXTOS } from "@/lib/desafios/textos";
 import { conSigno, INICIO_SEMANAL, UMBRALES } from "@/lib/desafios/tipos";
 
-/** Los 20 niveles, cuánto vale cada asalto y la pérdida por semana sin tirar. */
+/** Los 100 niveles, cuánto vale cada asalto y la pérdida por semana sin tirar. */
 export function Niveles() {
   const td = TEXTOS.desafios;
   const tn = td.ranking.niveles;
@@ -16,11 +16,10 @@ export function Niveles() {
       </div>
 
       <Tarjeta>
-        <ol className="gap-x-10 sm:columns-2">
+        <ol className="columns-2 gap-x-6 sm:columns-4">
           {UMBRALES.map((puntos, i) => (
-            <li key={puntos} className="flex break-inside-avoid items-baseline gap-3 border-b border-borde py-2 tabular-nums">
-              <span className="w-8 shrink-0 text-right text-xl font-black">{i + 1}</span>
-              <span className="min-w-0 flex-1 font-bold">{td.rangos[i + 1]}</span>
+            <li key={puntos} className="flex break-inside-avoid items-baseline justify-between gap-2 border-b border-borde py-1.5 tabular-nums">
+              <span className="text-lg font-black">{i + 1}</span>
               <span className="shrink-0 text-sm text-texto-suave">{tn.desde(puntos)}</span>
             </li>
           ))}
