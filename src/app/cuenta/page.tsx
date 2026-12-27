@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { ROLES } from "@/lib/roles";
+import { lugarDelPerfil } from "@/lib/perfil";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { paisDeE164 } from "@/lib/whatsapp";
 
@@ -31,7 +32,7 @@ export default async function PaginaCuenta() {
     await Promise.all([
       supabase
         .from("perfiles")
-        .select("nombre, telefono_visible, telefono_e164, sala_id, rol, rol_hasta, zonas_entrega, barrio")
+        .select("nombre, telefono_visible, telefono_e164, sala_id, rol, rol_hasta, zonas_entrega, barrio, pais")
         .eq("id", user.id)
         .single(),
       supabase.from("salas").select("id, nombre, barrio").order("nombre"),
@@ -82,8 +83,7 @@ export default async function PaginaCuenta() {
           pais={paisDeE164(perfil?.telefono_e164)}
           salaId={perfil?.sala_id ?? ""}
           salas={salas ?? []}
-          zonas={perfil?.zonas_entrega ?? []}
-          barrio={perfil?.barrio ?? ""}
+          lugar={lugarDelPerfil(perfil)}
         />
       </div>
 

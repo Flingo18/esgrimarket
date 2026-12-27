@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { piezaDesdeURL } from "@/lib/agrupar";
+import { lugarDelPerfil } from "@/lib/perfil";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 import { FormularioPublicar } from "./formulario";
@@ -36,7 +37,7 @@ export default async function PaginaPublicar({ searchParams }: PageProps<"/publi
     await Promise.all([
     supabase
       .from("perfiles")
-      .select("telefono_visible, zonas_entrega, barrio")
+      .select("telefono_visible, telefono_e164, pais, zonas_entrega, barrio")
       .eq("id", user.id)
       .single(),
     supabase.from("salas").select("id, nombre, barrio").order("nombre"),
@@ -78,7 +79,7 @@ export default async function PaginaPublicar({ searchParams }: PageProps<"/publi
           pieza={pieza}
           puedeCargarStock={puedeStock ?? false}
           esAdmin={esAdmin ?? false}
-          zonasDelPerfil={perfil?.zonas_entrega ?? []}
+          lugarDelPerfil={lugarDelPerfil(perfil)}
         />
       </div>
     </div>

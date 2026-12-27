@@ -6,7 +6,7 @@ import Link from "next/link";
 import { mostrarTalle, tallesDe, tituloBase, type Pieza } from "@/lib/agrupar";
 import { Silueta } from "@/components/silueta";
 import { convertirPrecio, formatearARS, formatearUSD, type Cotizacion } from "@/lib/dolar";
-import { etiquetaZonas } from "@/lib/geo";
+import { etiquetaLugar } from "@/lib/ubicacion";
 import { urlFoto, type PublicacionListada } from "@/lib/publicaciones";
 import { ARMAS, ESTADOS, MANOS, metaTipo, type Categoria, type Moneda } from "@/lib/taxonomy";
 
@@ -41,7 +41,8 @@ function PrecioGrupo({
       <span className="block text-lg sm:text-[1.4rem] font-extrabold leading-tight tabular-nums">
         {rango(montos, enUSD, tx)}
       </span>
-      {otra && (
+      {/* Los pesos son los argentinos: en otro país no dicen nada. */}
+      {otra && grupo[0].pais === "AR" && (
         <span className="block text-sm text-tinta-suave tabular-nums">
           {new Set(montos).size > 1 ? `${tx("desde")} ` : "≈ "}
           {otra}
@@ -131,7 +132,7 @@ export async function TarjetaPublicacion({
         {info && <span className="mt-1 block text-sm text-tinta-suave leading-snug">{info}</span>}
         <span className="mt-1 block text-sm text-tinta-suave leading-snug">
           {[tx(ESTADOS[p.estado as keyof typeof ESTADOS]), ...resto].join(", ")}
-          <span className="hidden sm:inline"> · {etiquetaZonas(p.zonas, p.barrio, tx)}</span>
+          <span className="hidden sm:inline"> · {etiquetaLugar(p, tx)}</span>
         </span>
         <PrecioGrupo tx={tx} grupo={grupo} cotizacion={cotizacion} />
       </div>

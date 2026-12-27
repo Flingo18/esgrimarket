@@ -1,6 +1,7 @@
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 import { agrupar, type Agrupable } from "./agrupar";
+import type { Lugar } from "./ubicacion";
 import type { Arma, Categoria, Mano } from "./taxonomy";
 
 export type Filtros = {
@@ -8,7 +9,8 @@ export type Filtros = {
   categoria?: Categoria;
   arma?: Arma;
   mano?: Mano;
-  zona?: string;
+  /** Ya resuelto contra lo publicado: ver `escrituras`. */
+  lugar?: { pais?: string; zonas: string[] | null; barrios: string[] | null };
   electrica?: boolean;
   orden?: "reciente" | "barato" | "caro";
 };
@@ -17,7 +19,7 @@ export type Filtros = {
  *  tiene sentido traer la descripción entera de 40 publicaciones. */
 const COLUMNAS_TARJETA =
   "id, autor_id, titulo, empunadura, nivel_proteccion, categoria, tipo, armas_compatibles, es_electrica, talle, mano, " +
-  "marca, estado, moneda_base, monto, zonas, barrio, es_oficial, unidades, creado_en, " +
+  "marca, estado, moneda_base, monto, pais, zonas, barrio, es_oficial, unidades, creado_en, " +
   // `inner`: sin foto no se publica, tampoco para quien la cargó.
   "fotos!inner(path, orden)";
 
@@ -37,6 +39,7 @@ export type PublicacionListada = {
   estado: string;
   moneda_base: string;
   monto: number;
+  pais: string;
   zonas: string[];
   barrio: string | null;
   es_oficial: boolean;
@@ -67,9 +70,11 @@ export async function listarPublicaciones(
   // `null` también entra: el formulario pregunta la mano sólo cuando importa,
   // así que una careta o un cable no la traen y le sirven a cualquiera.
   if (filtros.mano) q = q.or(`mano.is.null,mano.in.(${filtros.mano},indistinto)`);
-  // `contains` sobre el arreglo, igual que con las armas: trae todo lo que se
-  // entregue en esa zona, aunque además se entregue en otras.
-  if (filtros.zona) q = q.contains("zonas", [filtros.zona]);
+  // `overlaps` sobre el arreglo: trae todo lo que se entregue en esa zona,
+  // aunque además se entregue en otras.
+  if (filtros.lugar?.pais) q = q.eq("pais", filtros.lugar.pais);
+  if (filtros.lugar?.zonas) q = q.overlaps("zonas", filtros.lugar.zonas);
+  if (filtros.lugar?.barrios) q = q.in("barrio", filtros.lugar.barrios);
   if (filtros.electrica !== undefined) q = q.eq("es_electrica", filtros.electrica);
 
   // `contains` sobre el arreglo: trae todo lo compatible con esa arma, así
@@ -104,6 +109,19 @@ export async function listarPublicaciones(
   if (filtros.orden) return lista;
 
   return conDestacadas(lista);
+}
+
+/** Dónde está todo lo que se puede ver, para armar el filtro por lugar. */
+export async function listarLugares(): Promise<Lugar[]> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase
+    .from("publicaciones")
+    .select("pais, zonas, barrio, fotos!inner(orden)")
+    .eq("situacion", "activa")
+    .gt("vence_en", new Date().toISOString())
+    .limit(1000);
+  if (error) console.error("Error listando lugares:", error.message);
+  return data ?? [];
 }
 
 /** Cuántas publicaciones propias van arriba de todo. */

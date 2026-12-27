@@ -1,5 +1,6 @@
 import { traductor } from "@/lib/idioma/servidor";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 
 import { Filtros } from "@/components/filtros";
@@ -8,8 +9,9 @@ import { ComoFunciona } from "@/components/como-funciona";
 import { TorneosProximos } from "@/components/torneos-proximos";
 import { agrupar, esLaBuscada, piezasQueFaltan, primeroLoBasico } from "@/lib/agrupar";
 import { obtenerCotizacion } from "@/lib/dolar";
-import { LIMITE_LISTADO, listarPublicaciones, type Filtros as TipoFiltros } from "@/lib/publicaciones";
-import { ZONAS } from "@/lib/geo";
+import { LIMITE_LISTADO, listarLugares, listarPublicaciones, type Filtros as TipoFiltros } from "@/lib/publicaciones";
+import { crearClienteServidor } from "@/lib/supabase/server";
+import { coincide, escrituras, etiquetaFiltro, lugarDesdeURL, lugarPorDefecto } from "@/lib/ubicacion";
 import { ARMAS, CATEGORIAS, MANOS } from "@/lib/taxonomy";
 
 const ORDENES = { reciente: 1, barato: 1, caro: 1 };
@@ -19,6 +21,22 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   openGraph: { url: "/" },
 };
+
+/**
+ * De dónde es quien mira: lo de su perfil y, si no lo cargó, el país de la
+ * conexión. La IP no alcanza para saber la provincia, y no se guarda.
+ */
+async function lugarDeQuienMira(): Promise<{ pais: string | null; provincia?: string }> {
+  const supabase = await crearClienteServidor();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) {
+    const { data } = await supabase.from("perfiles").select("pais, zonas_entrega").eq("id", user.id).single();
+    // Los perfiles de antes de que hubiera países tienen zonas de Argentina.
+    const zona = data?.zonas_entrega[0];
+    if (data?.pais || zona) return { pais: data?.pais ?? "AR", provincia: zona };
+  }
+  return { pais: (await headers()).get("x-vercel-ip-country") };
+}
 
 export default async function Inicio({ searchParams }: PageProps<"/">) {
   const tx = await traductor();
@@ -40,20 +58,30 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
     categoria: elegido("categoria", CATEGORIAS),
     arma: elegido("arma", ARMAS),
     mano: elegido("mano", MANOS),
-    zona: elegido("zona", ZONAS),
     orden: elegido("orden", ORDENES),
   };
 
-  // En paralelo: la cotización no depende del listado y esperarlas en serie
-  // sumaría medio segundo a cada carga.
-  const [listado, cotizacion] = await Promise.all([
-    listarPublicaciones(filtros),
+  // En paralelo: esperarlas en serie sumaría medio segundo a cada carga.
+  const elegidoLugar = lugarDesdeURL(leer);
+  const [lugares, mio, cotizacion] = await Promise.all([
+    listarLugares(),
+    elegidoLugar ? null : lugarDeQuienMira(),
     obtenerCotizacion(),
   ]);
+  const { filtro: lugar, sinNadaEn } = mio
+    ? lugarPorDefecto(lugares, mio)
+    : { filtro: elegidoLugar ?? {}, sinNadaEn: undefined };
+  const { hay, zonas, barrios } = escrituras(lugares, lugar);
+  // Si ahí no hay nada, no hace falta preguntarle a la base.
+  const listado =
+    lugar.pais && !hay ? [] : await listarPublicaciones({ ...filtros, lugar: { pais: lugar.pais, zonas, barrios } });
+  // Sólo se avisa cuando el lugar por defecto deja algo afuera.
+  const recortado = !elegidoLugar && lugar.pais && lugares.some((l) => !coincide(l, lugar));
 
   const fallo = listado === null;
   const publicaciones = listado ?? [];
-  const hayFiltros = Object.entries(filtros).some(([k, v]) => v && k !== "orden");
+  const hayFiltros = Boolean(elegidoLugar?.pais) || Object.entries(filtros).some(([k, v]) => v && k !== "orden");
+  const enlaceATodo = "/?pais=todos";
 
   // Sin orden elegido va primero lo que se compra quien arranca, y no el
   // último tornillo publicado.
@@ -83,7 +111,7 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
       2 + i * 3,
       0,
       <li key={pieza.tipo} className="grid">
-        <Hueco pieza={pieza} filtrado={hayFiltros} />
+        <Hueco pieza={pieza} filtrado={hayFiltros || Boolean(recortado)} />
       </li>,
     );
   });
@@ -106,9 +134,11 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
                 categoria: filtros.categoria,
                 arma: filtros.arma,
                 mano: filtros.mano,
-                zona: filtros.zona,
                 orden: filtros.orden,
+                ...(elegidoLugar && { ...elegidoLugar, pais: elegidoLugar.pais ?? "todos" }),
               }}
+              lugar={lugar}
+              lugares={lugares}
             />
 
             <p className="mt-3 max-lg:hidden">
@@ -135,7 +165,7 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
               {hayFiltros && grupos.length > 0 ? (
                 <>
                   {grupos.length === 1 ? tx("1 producto") : tx("{0} productos", grupos.length)} {tx("con lo que elegiste.")}{" "}
-                  <Link href="/" className="font-bold underline decoration-2 underline-offset-4">
+                  <Link href={enlaceATodo} className="font-bold underline decoration-2 underline-offset-4">
                     {tx("Ver todo")}
                   </Link>
                 </>
@@ -143,6 +173,19 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
                 tx("Lo que hay publicado")
               )}
             </h2>
+            {recortado && (
+              <p className="mb-4">
+                {tx("Te mostramos lo de {0}.", etiquetaFiltro(lugar, tx))}{" "}
+                <Link href={enlaceATodo} className="font-bold underline decoration-2 underline-offset-4">
+                  {tx("Ver todo")}
+                </Link>
+              </p>
+            )}
+            {sinNadaEn && (
+              <p className="mb-4">
+                {tx("Todavía no hay nada publicado en {0}. Te mostramos lo de otros países.", etiquetaFiltro({ pais: sinNadaEn }, tx))}
+              </p>
+            )}
             {publicaciones.length === 0 && (
               <div className="mb-5">
                 <p className="text-2xl font-extrabold">
@@ -158,7 +201,7 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
                   ) : hayFiltros ? (
                     <>
                       {tx("Probá aflojando alguno, o")}{" "}
-                      <Link href="/" className="font-bold underline underline-offset-4">
+                      <Link href={enlaceATodo} className="font-bold underline underline-offset-4">
                         {tx("mirá todo lo publicado")}
                       </Link>
                       .

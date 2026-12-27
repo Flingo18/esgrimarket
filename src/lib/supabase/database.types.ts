@@ -27,6 +27,7 @@ export type Database = {
           sala_id: string | null;
           zonas_entrega: string[];
           barrio: string | null;
+          pais: string | null;
           rol: string;
           rol_hasta: string | null;
           suspendido: boolean;
@@ -42,6 +43,7 @@ export type Database = {
           sala_id?: string | null;
           zonas_entrega?: string[];
           barrio?: string | null;
+          pais?: string | null;
           rol?: string;
           rol_hasta?: string | null;
           suspendido?: boolean;
@@ -122,6 +124,7 @@ export type Database = {
           moneda_base: string;
           monto: number;
           zonas: string[];
+          pais: string;
           barrio: string | null;
           lat_aprox: number | null;
           lng_aprox: number | null;
@@ -156,6 +159,7 @@ export type Database = {
           moneda_base: string;
           monto: number;
           zonas: string[];
+          pais?: string;
           barrio?: string | null;
           lat_aprox?: number | null;
           lng_aprox?: number | null;

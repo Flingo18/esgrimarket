@@ -10,6 +10,8 @@ import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { formatearARS, formatearUSD } from "@/lib/dolar";
 
 import type { NuevaFila } from "@/lib/supabase/database.types";
+import { esPaisSala } from "@/lib/paises";
+import { leerZonas, limpiarLugar } from "@/lib/ubicacion";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { PAIS_POR_DEFECTO, esPais, normalizarTelefono, type PaisId } from "@/lib/whatsapp";
 import {
@@ -84,9 +86,26 @@ function parsear(datos: FormData): { error: EstadoPublicacion } | { campos: Camp
     return { error: { error: "Poné un precio válido.", campo: "monto" } };
   }
 
-  const zonas = datos.getAll("zonas").map(String).filter(Boolean);
+  const pais = texto("pais_entrega") ?? "AR";
+  if (!esPaisSala(pais)) {
+    return { error: { error: "Elegí el país.", campo: "pais_entrega" } };
+  }
+  const zonas = leerZonas(datos.getAll("zonas"), pais);
+  const barrio = limpiarLugar(texto("barrio") ?? "") || null;
   if (zonas.length === 0) {
-    return { error: { error: "Marcá al menos una zona de entrega.", campo: "zonas" } };
+    return {
+      error: {
+        error: pais === "AR" ? "Marcá al menos una zona de entrega." : "Poné la provincia o el estado.",
+        campo: "zonas",
+      },
+    };
+  }
+  if (pais !== "AR" && !barrio) {
+    return { error: { error: "Poné la ciudad.", campo: "barrio" } };
+  }
+  // Los pesos son los argentinos: en otro país nadie los leería bien.
+  if (pais !== "AR" && moneda !== "USD") {
+    return { error: { error: "Fuera de Argentina el precio va en dólares.", campo: "moneda_base" } };
   }
 
   // El permiso real lo aplica el trigger de la base; acá sólo se valida que
@@ -136,8 +155,9 @@ function parsear(datos: FormData): { error: EstadoPublicacion } | { campos: Camp
       moneda_base: moneda,
       monto,
       unidades,
+      pais,
       zonas,
-      barrio: texto("barrio"),
+      barrio,
       lat_aprox: lat ? Number(lat) : null,
       lng_aprox: lng ? Number(lng) : null,
       sala_entrega_id: texto("sala_entrega_id"),

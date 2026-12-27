@@ -1,11 +1,11 @@
 "use client";
 
 import { useTx } from "@/components/idioma";
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 
 import { guardarPerfil } from "@/acciones/perfil";
-import { ZONAS } from "@/lib/geo";
-import { SelectorZonas } from "@/components/selector-zonas";
+import { SelectorUbicacion } from "@/components/selector-ubicacion";
+import type { Lugar } from "@/lib/ubicacion";
 import { CampoTelefono } from "@/components/campo-telefono";
 import type { PaisId } from "@/lib/whatsapp";
 
@@ -21,20 +21,17 @@ export function FormularioPerfil({
   pais,
   salaId,
   salas,
-  zonas: zonasIniciales,
-  barrio,
+  lugar,
 }: {
   nombre: string;
   telefono: string;
   pais: PaisId;
   salaId: string;
   salas: Sala[];
-  zonas: string[];
-  barrio: string;
+  lugar: Lugar;
 }) {
   const tx = useTx();
   const [estado, accion, guardando] = useActionState(guardarPerfil, {});
-  const [zonas, setZonas] = useState<string[]>(zonasIniciales);
 
   return (
     <form action={accion} className="space-y-5">
@@ -72,32 +69,13 @@ export function FormularioPerfil({
         no tiene por qué repetirlo en cada aviso.
       */}
       <div>
-        <label className="block text-sm font-medium mb-1.5">
-          {tx("¿Dónde entregás habitualmente?")}
-        </label>
-        <SelectorZonas
-          nombre="zonas_entrega"
-          seleccionadas={zonas}
-          alCambiar={setZonas}
-        />
+        <p className="font-medium mb-3">{tx("¿De dónde sos y dónde entregás?")}</p>
+        {/* `key`: al guardar vuelve con lo que quedó en la base. */}
+        <SelectorUbicacion key={JSON.stringify(lugar)} nombreZonas="zonas_entrega" inicial={lugar} className={CAMPO} />
         <p className="text-xs text-texto-suave mt-1">
-          {tx("Vienen marcadas de entrada en cada publicación nueva. Después podés recortarlas si algo lo entregás en un solo lado.")}
+          {tx("Con esto te mostramos primero lo que está cerca tuyo, y viene puesto en cada publicación nueva.")}
         </p>
       </div>
-
-      {zonas.includes("caba") && (
-        <div>
-          <label htmlFor="barrio" className="block text-sm font-medium mb-1.5">
-            {tx("Tu barrio en CABA")}
-          </label>
-          <select id="barrio" name="barrio" defaultValue={barrio} className={CAMPO}>
-            <option value="">{tx("Sin especificar")}</option>
-            {ZONAS.caba.barrios.map((b) => (
-              <option key={b} value={b}>{b}</option>
-            ))}
-          </select>
-        </div>
-      )}
 
       {salas.length > 0 && (
         <div>
