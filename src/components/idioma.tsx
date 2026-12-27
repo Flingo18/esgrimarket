@@ -31,18 +31,22 @@ const recordar = (i: Idioma) => {
   document.cookie = `${COOKIE_IDIOMA}=${i}; path=/; max-age=31536000; samesite=lax`;
 };
 
-/** ES / EN. Guarda la elección un año y vuelve a pedir la página en ese idioma. */
-export function SelectorIdioma() {
+/** Guarda la elección un año y vuelve a pedir la página en ese idioma. */
+function useCambiarIdioma() {
   const { idioma } = useTx();
   const router = useRouter();
   const [cambiando, empezar] = useTransition();
-
-  function elegir(i: Idioma) {
+  const elegir = (i: Idioma) => {
     if (i === idioma) return;
     recordar(i);
     empezar(() => router.refresh());
-  }
+  };
+  return { idioma, cambiando, elegir };
+}
 
+/** ES / EN, los dos a la vista. */
+export function SelectorIdioma() {
+  const { idioma, cambiando, elegir } = useCambiarIdioma();
   return (
     <div role="group" aria-label="Idioma / Language" className={`flex shrink-0 rounded-full bg-album-hondo p-0.5 ${cambiando ? "opacity-60" : ""}`}>
       {IDIOMAS.map((i) => (
@@ -60,5 +64,22 @@ export function SelectorIdioma() {
         </button>
       ))}
     </div>
+  );
+}
+
+/** Un solo botón con el otro idioma, para donde no entran los dos. */
+export function CambiarIdioma() {
+  const { idioma, cambiando, elegir } = useCambiarIdioma();
+  const otro: Idioma = idioma === "es" ? "en" : "es";
+  return (
+    <button
+      type="button"
+      lang={otro}
+      aria-label={NOMBRE[otro]}
+      onClick={() => elegir(otro)}
+      className={`grid size-10 place-items-center rounded-full bg-album-hondo text-sm font-bold uppercase text-white ${cambiando ? "opacity-60" : ""}`}
+    >
+      {otro}
+    </button>
   );
 }

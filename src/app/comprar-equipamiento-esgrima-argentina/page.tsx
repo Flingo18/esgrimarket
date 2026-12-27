@@ -76,8 +76,8 @@ export default async function PaginaGuiaCompra() {
             "@type": "FAQPage",
             mainEntity: PREGUNTAS.map((p) => ({
               "@type": "Question",
-              name: p.q,
-              acceptedAnswer: { "@type": "Answer", text: p.r },
+              name: tx(p.q),
+              acceptedAnswer: { "@type": "Answer", text: tx(p.r) },
             })),
           }),
         }}
@@ -149,8 +149,8 @@ export default async function PaginaGuiaCompra() {
         <dl className="mt-4 space-y-5">
           {PREGUNTAS.map((p) => (
             <div key={p.q}>
-              <dt className="font-medium">{p.q}</dt>
-              <dd className="mt-1 text-texto-suave">{p.r}</dd>
+              <dt className="font-medium">{tx(p.q)}</dt>
+              <dd className="mt-1 text-texto-suave">{tx(p.r)}</dd>
             </div>
           ))}
         </dl>

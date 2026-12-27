@@ -2,7 +2,7 @@ import { traductor } from "@/lib/idioma/servidor";
 import Link from "next/link";
 
 import { cerrarSesion } from "@/acciones/auth";
-import { SelectorIdioma } from "@/components/idioma";
+import { CambiarIdioma, SelectorIdioma } from "@/components/idioma";
 import { EnlaceSeccion } from "@/components/enlace-seccion";
 import { Logo } from "@/components/logo";
 import { crearClienteServidor } from "@/lib/supabase/server";
@@ -61,7 +61,7 @@ export async function Encabezado() {
 
         <nav
           aria-label={tx("Secciones")}
-          className="order-last sm:order-none -mx-4 px-2.5 sm:mx-0 sm:px-0 w-[calc(100%+2rem)] sm:w-auto sm:flex-1 min-w-0 pb-2 sm:pb-0 h-12 sm:h-[4.5rem] flex items-center gap-0.5 overflow-x-auto overflow-y-hidden whitespace-nowrap"
+          className="order-last sm:order-none -mx-4 px-2.5 sm:mx-0 sm:px-0 w-[calc(100%-1rem)] sm:w-auto sm:flex-1 min-w-0 pb-2 sm:pb-0 h-12 sm:h-[4.5rem] flex items-center gap-0.5 overflow-x-auto overflow-y-hidden whitespace-nowrap"
         >
           {/* El logo ya lleva al inicio, pero eso hay que saberlo. Un enlace
               que dice a dónde va no obliga a adivinar. */}
@@ -94,8 +94,15 @@ export async function Encabezado() {
           )}
         </nav>
 
+        {/* En el celular va al final del menú: arriba no entra. */}
+        <div className="order-last -mr-2 ml-auto pb-2 sm:hidden">
+          <CambiarIdioma />
+        </div>
+
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4">
-          <SelectorIdioma />
+          <div className="hidden sm:block">
+            <SelectorIdioma />
+          </div>
           {user ? (
             <>
               <Link
