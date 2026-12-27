@@ -1,3 +1,4 @@
+import { traductor } from "@/lib/idioma/servidor";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -48,9 +49,10 @@ async function traer(id: string) {
 export async function generateMetadata({
   params,
 }: PageProps<"/p/[id]">): Promise<Metadata> {
+  const tx = await traductor();
   const { id } = await params;
   const p = await traer(id);
-  if (!p) return { title: "Publicación no encontrada" };
+  if (!p) return { title: tx("Publicación no encontrada") };
 
   const fotos = (p.fotos ?? []) as { path: string; orden: number }[];
   const primera = [...fotos].sort((a, b) => a.orden - b.orden)[0];
@@ -59,14 +61,14 @@ export async function generateMetadata({
   // links pegados en grupos de WhatsApp, y sin imagen nadie los abre.
   return {
     title: p.titulo as string,
-    description: (p.descripcion as string) || "Equipamiento de esgrima en venta.",
+    description: (p.descripcion as string) || tx("Equipamiento de esgrima en venta."),
     // Cada ficha es su propia página. Sin esto heredaba el canonical del
     // layout y le decía a Google que era una copia del inicio.
     alternates: { canonical: `/p/${id}` },
     openGraph: {
       url: `/p/${id}`,
       title: p.titulo as string,
-      description: (p.descripcion as string) || "Equipamiento de esgrima en venta.",
+      description: (p.descripcion as string) || tx("Equipamiento de esgrima en venta."),
       images: primera ? [urlFoto(primera.path)] : [],
       type: "website",
     },
@@ -87,6 +89,7 @@ export default async function PaginaPublicacion({
   params,
   searchParams,
 }: PageProps<"/p/[id]">) {
+  const tx = await traductor();
   const { id } = await params;
   const { error } = await searchParams;
   const [p, cotizacion] = await Promise.all([traer(id), obtenerCotizacion()]);
@@ -119,7 +122,7 @@ export default async function PaginaPublicacion({
     "@context": "https://schema.org",
     "@type": "Product",
     name: p.titulo,
-    description: p.descripcion || `${meta?.label ?? "Equipamiento de esgrima"} en venta.`,
+    description: p.descripcion || tx("{0} en venta.", tx(meta?.label ?? "Equipamiento de esgrima")),
     image: fotos.map((f) => urlFoto(f.path)),
     brand: p.marca ? { "@type": "Brand", name: p.marca } : undefined,
     offers: {
@@ -138,22 +141,22 @@ export default async function PaginaPublicacion({
 
   const precio = convertirPrecio(p.monto as number, p.moneda_base as Moneda, cotizacion);
   const enUSD = precio.monedaBase === "USD";
-  const principal = enUSD ? formatearUSD(precio.usd!) : formatearARS(precio.ars!);
+  const principal = enUSD ? formatearUSD(precio.usd!, tx.region) : formatearARS(precio.ars!, tx.region);
   const equivalente = enUSD
-    ? precio.ars !== null && formatearARS(precio.ars)
-    : precio.usd !== null && formatearUSD(precio.usd);
+    ? precio.ars !== null && formatearARS(precio.ars, tx.region)
+    : precio.usd !== null && formatearUSD(precio.usd, tx.region);
 
   // Lo que se encarga no se consulta por WhatsApp: va al formulario de
   // pedido, y el botón tiene que decirlo antes de que lo toquen.
   const contacto = contactoPermitido(p.url_contacto as string | null)
-    ? "Pedir por formulario"
-    : "Escribir por WhatsApp";
+    ? tx("Pedir por formulario")
+    : tx("Escribir por WhatsApp");
 
   const [nombre, ...resto] = tituloBase(p.titulo as string).split(" — ");
   // Va en la barra del celular: el precio solo no dice que es el de un talle.
   const eleccion = [
-    p.talle && `${meta?.talle === "cable" ? "" : "Talle "}${mostrarTalle(p.talle as string)}`,
-    p.mano && p.mano !== "indistinto" && MANOS[p.mano as keyof typeof MANOS].toLowerCase(),
+    p.talle && `${meta?.talle === "cable" ? "" : tx("Talle ")}${tx(mostrarTalle(p.talle as string))}`,
+    p.mano && p.mano !== "indistinto" && tx(MANOS[p.mano as keyof typeof MANOS]).toLowerCase(),
   ]
     .filter(Boolean)
     .join(" ");
@@ -173,7 +176,7 @@ export default async function PaginaPublicacion({
             href="/"
             className="min-h-11 inline-flex items-center font-bold underline decoration-2 underline-offset-4"
           >
-            Ver todo lo publicado
+            {tx("Ver todo lo publicado")}
           </Link>
 
           <div className="mt-2 grid md:grid-cols-[1.1fr_1fr] gap-6 md:gap-12 md:items-start">
@@ -186,7 +189,7 @@ export default async function PaginaPublicacion({
                   {...(fotos.length > 1 && {
                     tabIndex: 0,
                     role: "region",
-                    "aria-label": `${fotos.length} fotos`,
+                    "aria-label": tx("{0} fotos", fotos.length),
                   })}
                 >
                   {fotos.map((f, i) => (
@@ -198,7 +201,7 @@ export default async function PaginaPublicacion({
                         src={urlFoto(f.path)}
                         alt={
                           fotos.length > 1
-                            ? `${p.titulo as string}, foto ${i + 1}`
+                            ? tx("{0}, foto {1}", p.titulo as string, i + 1)
                             : (p.titulo as string)
                         }
                         fill
@@ -211,12 +214,12 @@ export default async function PaginaPublicacion({
                 </div>
               ) : (
                 <div className="aspect-square rounded-2xl bg-figurita-foto grid place-items-center text-tinta-suave">
-                  Sin fotos
+                  {tx("Sin fotos")}
                 </div>
               )}
               {fotos.length > 1 && (
                 <p className="pt-2.5 text-center text-sm text-tinta-suave">
-                  {fotos.length} fotos, deslizá para verlas
+                  {fotos.length} {tx("fotos, deslizá para verlas")}
                 </p>
               )}
             </div>
@@ -226,26 +229,26 @@ export default async function PaginaPublicacion({
                 {nombre}
               </h1>
               <p className="mt-3 text-lg">
-                {[ESTADOS[p.estado as keyof typeof ESTADOS], ...resto].join(", ")}
+                {[tx(ESTADOS[p.estado as keyof typeof ESTADOS]), ...resto].join(", ")}
               </p>
 
               <p className="mt-6 text-4xl font-extrabold tabular-nums">{principal}</p>
               {equivalente && (
                 <p className="mt-1 tabular-nums">
                   ≈ {equivalente}
-                  {precio.cotizacion ? ` · ${leyendaCotizacion(precio.cotizacion)}` : ""}
+                  {precio.cotizacion ? ` · ${leyendaCotizacion(precio.cotizacion, tx)}` : ""}
                 </p>
               )}
 
               {hayVariantes && (
                 <div className="mt-6">
-                  <h2 className="font-bold">Elegí la tuya</h2>
+                  <h2 className="font-bold">{tx("Elegí la tuya")}</h2>
                   <ul className="mt-2.5 flex flex-wrap gap-2">
                     {variantes.map((v) => {
                       const esta = v.id === p.id;
                       const mano =
                         v.mano && v.mano !== "indistinto"
-                          ? MANOS[v.mano as keyof typeof MANOS].toLowerCase()
+                          ? tx(MANOS[v.mano as keyof typeof MANOS]).toLowerCase()
                           : null;
                       return (
                         <li key={v.id}>
@@ -260,14 +263,14 @@ export default async function PaginaPublicacion({
                             }`}
                           >
                             <span className="font-extrabold">
-                              {[v.talle && mostrarTalle(v.talle), mano]
+                              {[v.talle && tx(mostrarTalle(v.talle)), mano]
                                 .filter(Boolean)
-                                .join(" ") || "Sin talle"}
+                                .join(" ") || tx("Sin talle")}
                             </span>
                             <span className="text-sm tabular-nums">
                               {v.moneda_base === "USD"
-                                ? formatearUSD(v.monto)
-                                : formatearARS(v.monto)}
+                                ? formatearUSD(v.monto, tx.region)
+                                : formatearARS(v.monto, tx.region)}
                             </span>
                           </Link>
                         </li>
@@ -279,15 +282,14 @@ export default async function PaginaPublicacion({
 
               {vendida ? (
                 <p className="mt-7 rounded-2xl bg-album-hondo px-5 py-4 text-lg font-bold">
-                  Esta publicación ya no está disponible.
+                  {tx("Esta publicación ya no está disponible.")}
                 </p>
               ) : (
                 <div className="mt-7">
                   {/* Vuelve así desde /r/[id] cuando no hay a quién escribirle. */}
                   {error === "sin_contacto" && (
                     <p role="alert" className="mb-4 rounded-2xl bg-white text-tinta px-5 py-4 font-medium">
-                      No pudimos abrir el contacto de esta publicación. Probá
-                      de nuevo en un rato.
+                      {tx("No pudimos abrir el contacto de esta publicación. Probá de nuevo en un rato.")}
                     </p>
                   )}
                   <a
@@ -297,8 +299,7 @@ export default async function PaginaPublicacion({
                     {contacto}
                   </a>
                   <p className="md:mt-3.5 leading-snug max-w-[42ch]">
-                    Arreglás directo con quien lo vende. Esgrimarket no cobra
-                    comisión ni maneja la plata.
+                    {tx("Arreglás directo con quien lo vende. Esgrimarket no cobra comisión ni maneja la plata.")}
                   </p>
                 </div>
               )}
@@ -309,69 +310,67 @@ export default async function PaginaPublicacion({
 
       <div className="mx-auto max-w-6xl px-4 py-10 grid md:grid-cols-[1.1fr_1fr] gap-8 md:gap-12">
         <section>
-          <h2 className="text-2xl font-extrabold tracking-tight">Los datos</h2>
+          <h2 className="text-2xl font-extrabold tracking-tight">{tx("Los datos")}</h2>
           <dl className="mt-3">
-          <Dato nombre="Qué es" valor={meta?.label} />
+          <Dato nombre={tx("Qué es")} valor={meta && tx(meta.label)} />
           <Dato
-            nombre="Sirve para"
+            nombre={tx("Sirve para")}
             valor={
               armas.length === 3
-                ? "Las tres armas"
-                : armas.map((a) => ARMAS[a as keyof typeof ARMAS]).join(", ")
+                ? tx("Las tres armas")
+                : armas.map((a) => tx(ARMAS[a as keyof typeof ARMAS])).join(", ")
             }
           />
           <Dato
-            nombre="Eléctrica"
+            nombre={tx("Eléctrica")}
             valor={
-              p.es_electrica === null ? null : (p.es_electrica as boolean) ? "Sí" : "No"
+              p.es_electrica === null ? null : (p.es_electrica as boolean) ? tx("Sí") : tx("No")
             }
           />
           <Dato
-            nombre={meta?.talle === "cable" ? "Largo" : "Talle"}
-            valor={p.talle ? mostrarTalle(p.talle as string) : null}
+            nombre={meta?.talle === "cable" ? (tx.idioma === "en" ? "Length" : "Largo") : tx("Talle")}
+            valor={p.talle ? tx(mostrarTalle(p.talle as string)) : null}
           />
           <Dato
-            nombre="Empuñadura"
+            nombre={tx("Empuñadura")}
             valor={
               p.empunadura
-                ? EMPUNADURAS[p.empunadura as keyof typeof EMPUNADURAS]
+                ? tx(EMPUNADURAS[p.empunadura as keyof typeof EMPUNADURAS])
                 : null
             }
           />
           <Dato
-            nombre="Protección"
+            nombre={tx("Protección")}
             valor={
               p.nivel_proteccion && p.nivel_proteccion !== "no_aplica"
-                ? NIVELES_PROTECCION[
-                    p.nivel_proteccion as keyof typeof NIVELES_PROTECCION
-                  ]
+                ? tx(NIVELES_PROTECCION[p.nivel_proteccion as keyof typeof NIVELES_PROTECCION])
                 : null
             }
           />
           <Dato
-            nombre="Mano"
+            nombre={tx("Mano")}
             valor={
               p.mano && p.mano !== "indistinto"
-                ? MANOS[p.mano as keyof typeof MANOS]
+                ? tx(MANOS[p.mano as keyof typeof MANOS])
                 : null
             }
           />
-          <Dato nombre="Marca" valor={p.marca as string} />
-          <Dato nombre="Año" valor={p.anio as number} />
+          <Dato nombre={tx("Marca")} valor={p.marca as string} />
+          <Dato nombre={tx("Año")} valor={p.anio as number} />
           <Dato
-            nombre="Estado"
-            valor={ESTADOS[p.estado as keyof typeof ESTADOS]}
+            nombre={tx("Estado")}
+            valor={tx(ESTADOS[p.estado as keyof typeof ESTADOS])}
           />
           <Dato
-            nombre="Disponibles"
-            valor={(p.unidades as number) > 1 ? `${p.unidades} unidades` : null}
+            nombre={tx("Disponibles")}
+            valor={(p.unidades as number) > 1 ? tx("{0} unidades", p.unidades) : null}
           />
           <Dato
-            nombre="Zona de entrega"
-            valor={etiquetaZonas(p.zonas as string[], p.barrio as string | null)}
+            nombre={tx("Zona de entrega")}
+            valor={etiquetaZonas(p.zonas as string[], p.barrio as string | null, tx)}
           />
           <Dato
-            nombre="Se retira en"
+            nombre={tx("Se retira en")}
             valor={sala ? sala.nombre : null}
           />
           </dl>
@@ -379,7 +378,7 @@ export default async function PaginaPublicacion({
 
         {(p.descripcion as string) && (
           <section>
-            <h2 className="text-2xl font-extrabold tracking-tight">Lo que cuenta quien lo vende</h2>
+            <h2 className="text-2xl font-extrabold tracking-tight">{tx("Lo que cuenta quien lo vende")}</h2>
             <p className="mt-4 whitespace-pre-line max-w-[62ch] leading-relaxed">
               {p.descripcion as string}
             </p>
@@ -393,7 +392,7 @@ export default async function PaginaPublicacion({
         >
           <div className="mx-auto max-w-6xl px-4 py-10 md:py-14">
             <h2 className="text-3xl sm:text-4xl font-black tracking-[-0.02em]">
-              Para completar el equipo
+              {tx("Para completar el equipo")}
             </h2>
             <ul className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
               {otras.map((grupo) => (

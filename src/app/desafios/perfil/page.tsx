@@ -2,14 +2,14 @@ import Link from "next/link";
 import { FormAccion } from "@/components/desafios/form-accion";
 import { Boton, Chapa, estiloBoton, fechaCorta, Tarjeta } from "@/components/desafios/ui";
 import { listaSalas, salasBuscables, requerirCompetidor } from "@/lib/desafios/datos";
-import { TEXTOS } from "@/lib/desafios/textos";
+import { textosActuales } from "@/lib/idioma/servidor";
 import { paisDeE164 } from "@/lib/whatsapp";
 import { darDeBaja } from "../acciones";
 import { FormPerfil } from "../campos";
 import { ANCHO } from "../partes";
 
 export default async function PerfilPage() {
-  const t = TEXTOS;
+  const t = await textosActuales();
   const [{ cuenta, competidores }, salas] = await Promise.all([requerirCompetidor(), listaSalas()]);
   const td = t.desafios;
   return (

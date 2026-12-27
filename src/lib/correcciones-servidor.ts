@@ -1,6 +1,7 @@
 import "server-only";
 
 import { crearClienteAdmin } from "@/lib/supabase/admin";
+import { traductor } from "@/lib/idioma/servidor";
 import {
   AVALES_MINIMOS,
   cambiosVisibles,
@@ -63,6 +64,7 @@ export async function correccionesPorTorneo(
     ]);
   }
 
+  const tx = await traductor();
   const actuales = new Map(torneos.map((t) => [t.id, t as Record<string, unknown>]));
 
   for (const c of pendientes) {
@@ -84,6 +86,7 @@ export async function correccionesPorTorneo(
           c.campos as Record<string, unknown>,
           actuales.get(c.fila_id),
           nombresDeSala,
+          tx,
         ),
       },
     ]);

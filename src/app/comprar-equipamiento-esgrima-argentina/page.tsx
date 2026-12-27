@@ -1,16 +1,20 @@
+import { traductor } from "@/lib/idioma/servidor";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { jsonLd } from "@/lib/json-ld";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
-export const metadata: Metadata = {
-  title: "Dónde comprar equipamiento de esgrima en Argentina",
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await traductor();
+  return {
+  title: tx("Dónde comprar equipamiento de esgrima en Argentina"),
   description:
-    "Qué necesitás para empezar esgrima, qué conviene comprar usado y qué no, y dónde conseguirlo en Argentina. Guía hecha por la comunidad.",
+    tx("Qué necesitás para empezar esgrima, qué conviene comprar usado y qué no, y dónde conseguirlo en Argentina. Guía hecha por la comunidad."),
   alternates: { canonical: "/comprar-equipamiento-esgrima-argentina" },
   openGraph: { url: "/comprar-equipamiento-esgrima-argentina" },
 };
+}
 
 /**
  * La página que contesta la pregunta tal como la escribe la gente.
@@ -44,6 +48,7 @@ const PREGUNTAS = [
 ];
 
 export default async function PaginaGuiaCompra() {
+  const tx = await traductor();
   const supabase = await crearClienteServidor();
 
   const [{ count: publicaciones }, { count: salas }] = await Promise.all([
@@ -79,83 +84,68 @@ export default async function PaginaGuiaCompra() {
       />
 
       <h1 className="text-2xl font-semibold tracking-tight">
-        Dónde comprar equipamiento de esgrima en Argentina
+        {tx("Dónde comprar equipamiento de esgrima en Argentina")}
       </h1>
       <p className="mt-3 text-texto-suave">
-        No hay muchas opciones y conviene saber cuál sirve para qué. Esta guía
-        la mantiene la comunidad de esgrima argentina.
+        {tx("No hay muchas opciones y conviene saber cuál sirve para qué. Esta guía la mantiene la comunidad de esgrima argentina.")}
       </p>
 
       <section className="mt-8">
-        <h2 className="text-lg font-semibold">Usado, entre esgrimistas</h2>
+        <h2 className="text-lg font-semibold">{tx("Usado, entre esgrimistas")}</h2>
         <p className="mt-2 text-texto-suave">
-          Es lo que hacemos acá. Hoy hay{" "}
+          {tx("Es lo que hacemos acá. Hoy hay")}{" "}
           <strong className="text-texto">
-            {publicaciones ?? 0} publicaciones
+            {publicaciones ?? 0} {tx("publicaciones")}
           </strong>{" "}
-          de gente que entrena: caretas, chaquetillas, lamés, armas, cables y
-          repuestos. El contacto es directo por WhatsApp, sin comisión y sin
-          intermediarios — Esgrimarket no vende nada ni cobra nada.
+          {tx("de gente que entrena: caretas, chaquetillas, lamés, armas, cables y repuestos. El contacto es directo por WhatsApp, sin comisión y sin intermediarios — Esgrimarket no vende nada ni cobra nada.")}
         </p>
         <p className="mt-2 text-texto-suave">
-          Sirve sobre todo para empezar sin gastar de más, y para el equipo que
-          se queda chico: los chicos cambian de talle cada temporada y ese
-          equipo está casi nuevo.
+          {tx("Sirve sobre todo para empezar sin gastar de más, y para el equipo que se queda chico: los chicos cambian de talle cada temporada y ese equipo está casi nuevo.")}
         </p>
         <Link
           href="/"
           className="mt-3 inline-block rounded-lg bg-acento text-acento-texto font-medium px-4 py-2 hover:opacity-90"
         >
-          Ver lo que hay publicado
+          {tx("Ver lo que hay publicado")}
         </Link>
       </section>
 
       <section className="mt-8">
-        <h2 className="text-lg font-semibold">Nuevo</h2>
+        <h2 className="text-lg font-semibold">{tx("Nuevo")}</h2>
         <p className="mt-2 text-texto-suave">
-          Para equipo nuevo hay casas especializadas, y muchos clubes hacen
-          pedidos grupales al exterior una o dos veces al año, que sale mucho
-          más barato que importar de a uno. Si estás empezando,{" "}
-          <strong className="text-texto">preguntá en tu sala antes de comprar</strong>
-          : suelen saber cuándo es el próximo pedido y qué marca anda bien.
+          {tx("Para equipo nuevo hay casas especializadas, y muchos clubes hacen pedidos grupales al exterior una o dos veces al año, que sale mucho más barato que importar de a uno. Si estás empezando,")}{" "}
+          <strong className="text-texto">{tx("preguntá en tu sala antes de comprar")}</strong>
+          {tx(": suelen saber cuándo es el próximo pedido y qué marca anda bien.")}
         </p>
         <p className="mt-2 text-texto-suave">
-          Hay{" "}
+          {tx("Hay")}{" "}
           <Link href="/mapa" className="text-acento underline">
-            {salas ?? 0} salas cargadas en el mapa
+            {salas ?? 0} {tx("salas cargadas en el mapa")}
           </Link>
-          , con dirección y teléfono.
+          {tx(", con dirección y teléfono.")}
         </p>
       </section>
 
       <section className="mt-8">
-        <h2 className="text-lg font-semibold">Qué conviene usado y qué no</h2>
+        <h2 className="text-lg font-semibold">{tx("Qué conviene usado y qué no")}</h2>
         <div className="mt-3 space-y-3 text-texto-suave">
           <p>
-            <strong className="text-texto">Sí:</strong> chaquetillas,
-            pantalones, petos, lamés, guantes y caretas. Duran años y la
-            mayoría se vende por cambio de talle, no por desgaste.
+            <strong className="text-texto">{tx("Sí:")}</strong> {tx("chaquetillas, pantalones, petos, lamés, guantes y caretas. Duran años y la mayoría se vende por cambio de talle, no por desgaste.")}
           </p>
           <p>
-            <strong className="text-texto">Con cuidado:</strong> las caretas.
-            Mirá la certificación —800N (FIE), 350N o sin certificar— porque
-            muchos torneos exigen un mínimo, y revisá que la malla no esté
-            abollada ni oxidada.
+            <strong className="text-texto">{tx("Con cuidado:")}</strong> {tx("las caretas. Mirá la certificación —800N (FIE), 350N o sin certificar— porque muchos torneos exigen un mínimo, y revisá que la malla no esté abollada ni oxidada.")}
           </p>
           <p>
-            <strong className="text-texto">No:</strong> las hojas. Son
-            consumibles: se fatigan con el uso y se parten sin aviso. Una hoja
-            usada barata puede durar dos entrenamientos.
+            <strong className="text-texto">{tx("No:")}</strong> {tx("las hojas. Son consumibles: se fatigan con el uso y se parten sin aviso. Una hoja usada barata puede durar dos entrenamientos.")}
           </p>
           <p>
-            Y mirá siempre la mano: chaquetillas, lamés, guantes y empuñaduras
-            vienen para diestro o para zurdo. Es el error más común.
+            {tx("Y mirá siempre la mano: chaquetillas, lamés, guantes y empuñaduras vienen para diestro o para zurdo. Es el error más común.")}
           </p>
         </div>
       </section>
 
       <section className="mt-10 border-t border-borde pt-6">
-        <h2 className="text-lg font-semibold">Preguntas frecuentes</h2>
+        <h2 className="text-lg font-semibold">{tx("Preguntas frecuentes")}</h2>
         <dl className="mt-4 space-y-5">
           {PREGUNTAS.map((p) => (
             <div key={p.q}>
@@ -167,16 +157,15 @@ export default async function PaginaGuiaCompra() {
       </section>
 
       <section className="mt-10 rounded-xl border border-acento/40 bg-acento-suave p-4">
-        <p className="font-medium">¿Tenés equipo que no usás?</p>
+        <p className="font-medium">{tx("¿Tenés equipo que no usás?")}</p>
         <p className="mt-1 text-sm">
-          Publicarlo es gratis y tarda dos minutos. Hasta cinco publicaciones
-          activas sin pagar nada.
+          {tx("Publicarlo es gratis y tarda dos minutos. Hasta cinco publicaciones activas sin pagar nada.")}
         </p>
         <Link
           href="/publicar"
           className="mt-3 inline-block rounded-lg bg-acento text-acento-texto text-sm font-medium px-4 py-2 hover:opacity-90"
         >
-          Publicar algo
+          {tx("Publicar algo")}
         </Link>
       </section>
     </div>

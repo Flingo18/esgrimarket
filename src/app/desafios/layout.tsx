@@ -1,10 +1,14 @@
+import { traductor } from "@/lib/idioma/servidor";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { NavDesafios } from "@/components/desafios/nav";
 import { usuarioActual } from "@/lib/desafios/datos";
 
-export const metadata: Metadata = { title: "Desafíos" };
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await traductor();
+  return { title: tx("Desafíos") };
+}
 
 export default async function LayoutDesafios({ children }: { children: ReactNode }) {
   // Clarity graba la pantalla: acá hay nombres de menores, fechas de nacimiento

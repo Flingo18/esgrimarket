@@ -1,5 +1,6 @@
 "use client";
 
+import { useTx } from "@/components/idioma";
 import { type ReactNode, useActionState } from "react";
 import type { Resultado } from "@/lib/desafios/resultado";
 
@@ -19,6 +20,7 @@ export function FormAccion({
   /** Si viene, pregunta antes de enviar (acciones que borran). */
   confirmar?: string;
 }) {
+  const tx = useTx();
   const [estado, despachar, pendiente] = useActionState(accion, null);
   const campos = estado && !estado.ok ? (estado.campos ?? {}) : {};
   return (
@@ -32,12 +34,12 @@ export function FormAccion({
       {typeof children === "function" ? children({ campos, pendiente }) : children}
       {estado && !estado.ok && estado.mensaje && (
         <p role="alert" className="text-sm text-alerta">
-          {estado.mensaje}
+          {tx(estado.mensaje)}
         </p>
       )}
       {estado?.ok && estado.mensaje && (
         <p role="status" className="text-sm text-precio">
-          {estado.mensaje}
+          {tx(estado.mensaje)}
         </p>
       )}
     </form>

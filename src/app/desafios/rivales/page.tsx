@@ -3,7 +3,7 @@ import { FormAccion } from "@/components/desafios/form-accion";
 import { Boton, Campo, Chapa, estiloFiltro, Selector, Tarjeta, Vacio } from "@/components/desafios/ui";
 import { esUuid, leer, listaSalas, opcionesDeSala, requerirCompetidor } from "@/lib/desafios/datos";
 import { conSigno, elegir, esArma, type Rival } from "@/lib/desafios/tipos";
-import { TEXTOS } from "@/lib/desafios/textos";
+import { textosActuales } from "@/lib/idioma/servidor";
 import { desafiar } from "../acciones";
 import { ANCHO } from "../partes";
 
@@ -11,7 +11,7 @@ type Busqueda = { como?: string; arma?: string; q?: string; sala?: string };
 
 export default async function RivalesPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
   const s = await searchParams;
-  const t = TEXTOS;
+  const t = await textosActuales();
   const [{ competidores }, salas] = await Promise.all([requerirCompetidor(), listaSalas()]);
   const td = t.desafios;
   const yo = elegir(competidores, s.como);

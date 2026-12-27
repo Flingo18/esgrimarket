@@ -1,3 +1,6 @@
+"use client";
+
+import { useTx } from "@/components/idioma";
 import { FEDERACIONES, SITIO_FEDERACION } from "@/lib/torneos";
 
 /**
@@ -9,11 +12,11 @@ import { FEDERACIONES, SITIO_FEDERACION } from "@/lib/torneos";
  * pasaje. La página es una guía para que sea más fácil enterarse, nada más.
  */
 export function AvisoTorneos({ compacto = false }: { compacto?: boolean }) {
+  const tx = useTx();
   if (compacto) {
     return (
       <p className="text-xs text-texto-suave">
-        Fecha cargada por la comunidad, no por la federación. Confirmala en la
-        página oficial antes de viajar o de pagar la inscripción.
+        {tx("Fecha cargada por la comunidad, no por la federación. Confirmala en la página oficial antes de viajar o de pagar la inscripción.")}
       </p>
     );
   }
@@ -23,15 +26,12 @@ export function AvisoTorneos({ compacto = false }: { compacto?: boolean }) {
   return (
     <aside className="max-w-[75ch] text-texto-suave">
       <p>
-        <strong className="text-texto">Esgrimarket no es una federación</strong>{" "}
-        ni tiene relación con ninguna. Este calendario lo cargan y lo corrigen
-        los propios esgrimistas, así que puede tener errores o quedar
-        desactualizado. Antes de viajar o de pagar una inscripción, confirmá
-        siempre en la página oficial de quien organiza.
+        <strong className="text-texto">{tx("Esgrimarket no es una federación")}</strong>{" "}
+        {tx("ni tiene relación con ninguna. Este calendario lo cargan y lo corrigen los propios esgrimistas, así que puede tener errores o quedar desactualizado. Antes de viajar o de pagar una inscripción, confirmá siempre en la página oficial de quien organiza.")}
       </p>
       {conSitio.length > 0 && (
         <p className="mt-2">
-          Páginas oficiales:{" "}
+          {tx("Páginas oficiales:")}{" "}
           {conSitio.map(([id, url], i) => (
             <span key={id}>
               {i > 0 && " · "}
@@ -41,15 +41,14 @@ export function AvisoTorneos({ compacto = false }: { compacto?: boolean }) {
                 rel="noreferrer"
                 className="text-acento underline"
               >
-                {FEDERACIONES[id as keyof typeof FEDERACIONES] ?? id}
+                {tx(FEDERACIONES[id as keyof typeof FEDERACIONES] ?? id)}
               </a>
             </span>
           ))}
         </p>
       )}
       <p className="mt-2">
-        La idea es que enterarse de un torneo sea fácil y que el deporte crezca.
-        Si ves algo mal, corregilo: no hace falta permiso de nadie.
+        {tx("La idea es que enterarse de un torneo sea fácil y que el deporte crezca. Si ves algo mal, corregilo: no hace falta permiso de nadie.")}
       </p>
     </aside>
   );

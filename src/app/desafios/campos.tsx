@@ -7,12 +7,12 @@ import { CampoTelefono } from "@/components/campo-telefono";
 import { Aviso, Boton, Campo, Casilla } from "@/components/desafios/ui";
 import type { SalaBuscable } from "@/lib/desafios/buscar-salas";
 import { ARMAS } from "@/lib/desafios/tipos";
-import { TEXTOS } from "@/lib/desafios/textos";
+import { useTextos } from "@/components/idioma";
 import type { PaisId } from "@/lib/whatsapp";
 import { guardarPerfil, registrar } from "./acciones";
 
 function CampoArmas({ elegidas = [], error }: { elegidas?: string[]; error?: string }) {
-  const t = TEXTOS;
+  const t = useTextos();
   return (
     <fieldset className="flex flex-col gap-2 text-sm">
       <legend className="mb-1 font-medium">{t.desafios.registro.armas}</legend>
@@ -29,7 +29,7 @@ function CampoArmas({ elegidas = [], error }: { elegidas?: string[]; error?: str
 function Whatsapp({ ayuda, valor, pais, error }: { ayuda: string; valor: string; pais: PaisId; error?: string }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="font-bold">{TEXTOS.desafios.registro.telefono}</span>
+      <span className="font-bold">{useTextos().desafios.registro.telefono}</span>
       <CampoTelefono
         valorInicial={valor}
         paisInicial={pais}
@@ -58,7 +58,7 @@ export function FormRegistro({
   telefono: string;
   pais: PaisId;
 }) {
-  const t = TEXTOS.desafios.registro;
+  const t = useTextos().desafios.registro;
   const [menor, setMenor] = useState(menorInicial || soloMenor);
   const [v, setV] = useState<Record<string, string>>({ adulto: adulto ?? "" });
   const [armas, setArmas] = useState<string[]>([]);
@@ -125,7 +125,7 @@ export function FormRegistro({
 }
 
 function ArmasControladas({ elegidas, cambiar }: { elegidas: string[]; cambiar: (a: string[]) => void }) {
-  const t = TEXTOS;
+  const t = useTextos();
   return (
     <div className="flex flex-wrap gap-x-5 gap-y-2">
       {ARMAS.map((a) => (
@@ -159,7 +159,7 @@ export function FormPerfil({
   pais: PaisId;
   menor: boolean;
 }) {
-  const t = TEXTOS;
+  const t = useTextos();
   const tr = t.desafios.registro;
   return (
     <div onReset={(e) => e.preventDefault()}>

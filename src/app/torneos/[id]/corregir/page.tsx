@@ -1,3 +1,4 @@
+import { traductor } from "@/lib/idioma/servidor";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -10,11 +11,15 @@ import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { avalesNecesarios } from "@/lib/correcciones-servidor";
 
-export const metadata: Metadata = { title: "Corregir un torneo" };
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await traductor();
+  return { title: tx("Corregir un torneo") };
+}
 
 export default async function PaginaCorregirTorneo({
   params,
 }: PageProps<"/torneos/[id]/corregir">) {
+  const tx = await traductor();
   const { id } = await params;
   const supabase = await crearClienteServidor();
   const {
@@ -65,27 +70,26 @@ export default async function PaginaCorregirTorneo({
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
       <h1 className="text-2xl font-semibold tracking-tight">
-        {puedeEditar ? "Editar el torneo" : "Corregir el torneo"}
+        {puedeEditar ? tx("Editar el torneo") : tx("Corregir el torneo")}
       </h1>
 
       <p className="mt-2 text-sm text-texto-suave">
         {puedeEditar ? (
-          <>Lo cargaste vos, así que los cambios se guardan al instante.</>
+          <>{tx("Lo cargaste vos, así que los cambios se guardan al instante.")}</>
         ) : (
           <>
-            Cambiá lo que esté mal y mandalo. La corrección se aplica cuando{" "}
-            {necesarios} personas más digan que está bien, así nadie
-            tiene que esperar a que un administrador la mire.
+            {tx("Cambiá lo que esté mal y mandalo. La corrección se aplica cuando")}{" "}
+            {necesarios} {tx("personas más digan que está bien, así nadie tiene que esperar a que un administrador la mire.")}
           </>
         )}
       </p>
 
       {pendientes ? (
         <p className="mt-4 rounded-lg border border-acento/40 bg-acento-suave px-3 py-2 text-sm">
-          Ya hay {pendientes === 1 ? "una corrección" : `${pendientes} correcciones`}{" "}
-          esperando avales para este torneo.{" "}
+          {tx("Ya hay")} {pendientes === 1 ? tx("una corrección") : tx("{0} correcciones", pendientes)}{" "}
+          {tx("esperando avales para este torneo.")}{" "}
           <Link href="/correcciones" className="text-acento underline">
-            Miralas antes de escribir otra
+            {tx("Miralas antes de escribir otra")}
           </Link>
           .
         </p>

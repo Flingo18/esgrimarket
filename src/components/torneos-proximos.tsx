@@ -1,3 +1,4 @@
+import { traductor } from "@/lib/idioma/servidor";
 import Link from "next/link";
 
 import { GrillaTorneos } from "./grilla-torneos";
@@ -13,6 +14,7 @@ import { crearClienteServidor } from "@/lib/supabase/server";
  * anotarse a algo. Si no hay nada próximo, la sección no se dibuja.
  */
 export async function TorneosProximos() {
+  const tx = await traductor();
   const supabase = await crearClienteServidor();
 
   const hoy = new Date();
@@ -49,9 +51,9 @@ export async function TorneosProximos() {
   return (
     <section className="mt-8 rounded-xl border border-borde bg-fondo-sutil p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-semibold">Torneos del próximo mes</h2>
+        <h2 className="font-semibold">{tx("Torneos del próximo mes")}</h2>
         <Link href="/torneos" className="text-sm text-acento underline">
-          Ver el calendario completo
+          {tx("Ver el calendario completo")}
         </Link>
       </div>
 
@@ -61,9 +63,7 @@ export async function TorneosProximos() {
       />
 
       <p className="mt-3 text-xs text-texto-suave">
-        Fechas cargadas por la comunidad, no por las federaciones. Confirmalas
-        siempre en la página oficial de quien organiza. Si sabés algo que falta
-        —una fecha nueva, una aclaración—, tocá el torneo y agregalo.
+        {tx("Fechas cargadas por la comunidad, no por las federaciones. Confirmalas siempre en la página oficial de quien organiza. Si sabés algo que falta —una fecha nueva, una aclaración—, tocá el torneo y agregalo.")}
       </p>
     </section>
   );

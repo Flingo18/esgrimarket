@@ -1,3 +1,4 @@
+import { traductor } from "@/lib/idioma/servidor";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -20,6 +21,7 @@ export const metadata: Metadata = {
 };
 
 export default async function Inicio({ searchParams }: PageProps<"/">) {
+  const tx = await traductor();
   const params = await searchParams;
   const leer = (k: string) => {
     const v = params[k];
@@ -92,11 +94,10 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
         <div className="mx-auto max-w-[88rem] px-4 lg:px-8 pt-4 lg:pt-8 pb-14 grid gap-7 lg:grid-cols-[21rem_1fr] lg:gap-10">
           <div className="lg:self-start lg:[@media(min-height:860px)]:sticky lg:top-24 lg:has-[details[open]]:static">
             <h1 className="text-[2.6rem] sm:text-6xl font-black leading-[0.95] tracking-[-0.03em] text-balance">
-              Armá tu primer equipo de esgrima
+              {tx("Armá tu primer equipo de esgrima")}
             </h1>
             <p className="mt-4 mb-5 text-lg leading-snug max-w-[36ch] text-pretty">
-              Nuevo y usado, entre gente que entrena en Argentina. Arreglás
-              directo por WhatsApp.
+              {tx("Nuevo y usado, entre gente que entrena en Argentina. Arreglás directo por WhatsApp.")}
             </p>
 
             <Filtros
@@ -115,13 +116,13 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
                 href="/comprar-equipamiento-esgrima-argentina"
                 className="font-bold underline decoration-2 underline-offset-4"
               >
-                Qué necesitás para empezar
+                {tx("Qué necesitás para empezar")}
               </Link>
             </p>
             <p className="mt-3 max-lg:hidden">
-              ¿Falta tu sala o un torneo?{" "}
+              {tx("¿Falta tu sala o un torneo?")}{" "}
               <a href="#comunidad" className="font-bold underline decoration-2 underline-offset-4">
-                Agregalo vos
+                {tx("Agregalo vos")}
               </a>
             </p>
           </div>
@@ -133,38 +134,37 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
             >
               {hayFiltros && grupos.length > 0 ? (
                 <>
-                  {grupos.length === 1 ? "1 producto" : `${grupos.length} productos`} con lo que
-                  elegiste.{" "}
+                  {grupos.length === 1 ? tx("1 producto") : tx("{0} productos", grupos.length)} {tx("con lo que elegiste.")}{" "}
                   <Link href="/" className="font-bold underline decoration-2 underline-offset-4">
-                    Ver todo
+                    {tx("Ver todo")}
                   </Link>
                 </>
               ) : (
-                "Lo que hay publicado"
+                tx("Lo que hay publicado")
               )}
             </h2>
             {publicaciones.length === 0 && (
               <div className="mb-5">
                 <p className="text-2xl font-extrabold">
                   {fallo
-                    ? "No pudimos cargar las publicaciones"
+                    ? tx("No pudimos cargar las publicaciones")
                     : hayFiltros
-                      ? "No hay nada con lo que elegiste"
-                      : "Todavía no hay publicaciones"}
+                      ? tx("No hay nada con lo que elegiste")
+                      : tx("Todavía no hay publicaciones")}
                 </p>
                 <p className="mt-1.5 text-lg max-w-[48ch]">
                   {fallo ? (
-                    "Es un problema nuestro. Volvé a cargar la página en un rato."
+                    tx("Es un problema nuestro. Volvé a cargar la página en un rato.")
                   ) : hayFiltros ? (
                     <>
-                      Probá aflojando alguno, o{" "}
+                      {tx("Probá aflojando alguno, o")}{" "}
                       <Link href="/" className="font-bold underline underline-offset-4">
-                        mirá todo lo publicado
+                        {tx("mirá todo lo publicado")}
                       </Link>
                       .
                     </>
                   ) : (
-                    "Sé el primero. Publicá ese florete que no usás más, esa chaqueta que te quedó chica, o el bolso que juntó polvo todo el año."
+                    tx("Sé el primero. Publicá ese florete que no usás más, esa chaqueta que te quedó chica, o el bolso que juntó polvo todo el año.")
                   )}
                 </p>
               </div>
@@ -185,7 +185,7 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
             href="/comprar-equipamiento-esgrima-argentina"
             className="text-acento font-bold underline underline-offset-4"
           >
-            ¿Estás empezando? Qué necesitás y qué conviene comprar usado
+            {tx("¿Estás empezando? Qué necesitás y qué conviene comprar usado")}
           </Link>
         </p>
 

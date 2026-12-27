@@ -1,9 +1,12 @@
+import { traductor } from "@/lib/idioma/servidor";
 import type { Metadata } from "next";
 import { Rubik } from "next/font/google";
 import Script from "next/script";
 
 import Link from "next/link";
 
+import { ProveedorIdioma } from "@/components/idioma";
+import { EN } from "@/lib/idioma/en";
 import { Encabezado } from "@/components/encabezado";
 import { jsonLd } from "@/lib/json-ld";
 
@@ -19,12 +22,14 @@ const DESCRIPCION =
   "floretes, espadas, sables, caretas, chaquetillas y cables. Además, el calendario de " +
   "torneos de la FAE y la FECBA y el mapa de salas de todo el país.";
 
-export const metadata: Metadata = {
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await traductor();
+  return {
   title: {
-    default: "Esgrimarket — Compra y venta de equipamiento de esgrima",
+    default: tx("Esgrimarket — Compra y venta de equipamiento de esgrima"),
     template: "%s · Esgrimarket",
   },
-  description: DESCRIPCION,
+  description: tx(DESCRIPCION),
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   // El canonical NO va acá. Puesto en el layout lo heredaban todas las
   // páginas, así que el calendario, el mapa y las 28 fichas le declaraban a
@@ -32,10 +37,10 @@ export const metadata: Metadata = {
   // declara duplicado. Cada página pone el suyo.
   openGraph: {
     type: "website",
-    locale: "es_AR",
+    locale: tx.idioma === "en" ? "en_GB" : "es_AR",
     siteName: "Esgrimarket",
-    title: "Esgrimarket — Equipamiento de esgrima",
-    description: DESCRIPCION,
+    title: tx("Esgrimarket — Equipamiento de esgrima"),
+    description: tx(DESCRIPCION),
   },
   twitter: { card: "summary_large_image" },
   keywords: [
@@ -45,6 +50,7 @@ export const metadata: Metadata = {
     "esgrima usada", "torneos de esgrima", "salas de esgrima",
   ],
 };
+}
 
 const SITIO = process.env.NEXT_PUBLIC_SITE_URL ?? "https://esgrimarket.com.ar";
 
@@ -86,14 +92,16 @@ const DATOS_DEL_SITIO = {
   ],
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const tx = await traductor();
   return (
-    <html lang="es-AR" className={`${rubik.variable} h-full antialiased`}>
+    <html lang={tx.idioma === "en" ? "en" : "es-AR"} className={`${rubik.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: jsonLd(DATOS_DEL_SITIO) }}
         />
+        <ProveedorIdioma idioma={tx.idioma} dic={tx.idioma === "en" ? EN : null}>
         <Encabezado />
         {/* El aire antes del pie va adentro de main y no como margen del pie: las
             páginas que terminan en verde lo llevan hasta el borde. */}
@@ -101,30 +109,27 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <footer className="border-t border-borde">
           <div className="mx-auto max-w-6xl px-4 py-8 text-sm text-texto-suave space-y-2">
             <p>
-              Esgrimarket — hecho para la comunidad de esgrima de Argentina.
-              Los precios en pesos son de referencia, calculados al dólar blue.
+              {tx("Esgrimarket — hecho para la comunidad de esgrima de Argentina. Los precios en pesos son de referencia, calculados al dólar blue.")}
             </p>
             <p>
-              No tenemos relación con las federaciones ni con los clubes. El
-              calendario y el mapa los carga y los corrige la comunidad: son
-              una guía, y lo oficial siempre es lo que dice la federación que
-              organiza.
+              {tx("No tenemos relación con las federaciones ni con los clubes. El calendario y el mapa los carga y los corrige la comunidad: son una guía, y lo oficial siempre es lo que dice la federación que organiza.")}
             </p>
             <p>
               <Link href="/como-funciona" className="underline hover:text-texto">
-                Cómo funciona
+                {tx("Cómo funciona")}
               </Link>
               {" · "}
               <Link href="/privacidad" className="underline hover:text-texto">
-                Privacidad
+                {tx("Privacidad")}
               </Link>
               {" · "}
               <Link href="/mapa" className="underline hover:text-texto">
-                Mapa de salas
+                {tx("Mapa de salas")}
               </Link>
             </p>
           </div>
         </footer>
+        </ProveedorIdioma>
 
         {/* Microsoft Clarity: mapas de calor y grabación de sesiones.
             `afterInteractive` lo carga recién cuando la página ya responde,

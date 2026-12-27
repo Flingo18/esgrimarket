@@ -3,7 +3,7 @@ import { FormAccion } from "@/components/desafios/form-accion";
 import { Aviso, Boton, Chapa, estiloBoton, fechaCorta, Tarjeta, Vacio } from "@/components/desafios/ui";
 import { esUuid, misDesafios, rpc } from "@/lib/desafios/datos";
 import { conSigno, type DesafioCompleto } from "@/lib/desafios/tipos";
-import { TEXTOS } from "@/lib/desafios/textos";
+import { textosActuales, traductor } from "@/lib/idioma/servidor";
 import { cancelar, confirmarResultado, responder } from "../acciones";
 import { ANCHO, ChapaEstado, fechaLarga } from "../partes";
 import { FormResena, FormResultado } from "./formularios";
@@ -12,7 +12,7 @@ import { FormResena, FormResultado } from "./formularios";
 export default async function DesafioPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await misDesafios();
-  const t = TEXTOS;
+  const [t, tx] = await Promise.all([textosActuales(), traductor()]);
   const td = t.desafios;
   const { data } = esUuid(id) ? await rpc("ver_desafio", { p_id: id }) : { data: null };
   const volver = (
@@ -33,7 +33,7 @@ export default async function DesafioPage({ params }: { params: Promise<{ id: st
   const retador = d.lado === "retador" ? d.yo : rival;
   const desafiado = d.lado === "retador" ? rival : d.yo;
   const arma = t.comun.armas[d.arma];
-  const vence = fechaLarga(d.vence_en);
+  const vence = fechaLarga(d.vence_en, tx.region);
   const hoy = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Argentina/Buenos_Aires" });
   const lados = [
     { lado: "retador", nombre: retador, toques: d.toques_retador },

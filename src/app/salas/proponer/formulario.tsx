@@ -1,5 +1,6 @@
 "use client";
 
+import { Txt, useTx } from "@/components/idioma";
 import dynamic from "next/dynamic";
 import { useActionState, useState } from "react";
 
@@ -15,7 +16,7 @@ const MapaSelector = dynamic(() => import("@/components/mapa-selector"), {
   ssr: false,
   loading: () => (
     <div className="h-72 w-full rounded-lg border border-borde bg-fondo-sutil grid place-items-center text-sm text-texto-suave">
-      Cargando el mapa…
+      <Txt>Cargando el mapa…</Txt>
     </div>
   ),
 });
@@ -69,6 +70,7 @@ export function FormularioSala({
   puedeEditar?: boolean;
   esAdmin?: boolean;
 }) {
+  const tx = useTx();
   const editando = Boolean(inicial);
   const sugiriendo = editando && !puedeEditar;
   const [estado, accion, enviando] = useActionState(
@@ -86,7 +88,7 @@ export function FormularioSala({
   if (estado.ok) {
     return (
       <div className="rounded-xl border border-precio/40 bg-precio/10 p-4">
-        <p className="text-precio">{estado.ok}</p>
+        <p className="text-precio">{tx(estado.ok)}</p>
       </div>
     );
   }
@@ -95,7 +97,7 @@ export function FormularioSala({
     <form action={accion} className="space-y-5">
       {inicial && <input type="hidden" name="id" value={inicial.id} />}
 
-      <Campo etiqueta="Nombre de la sala">
+      <Campo etiqueta={tx("Nombre de la sala")}>
         <input
           name="nombre"
           required
@@ -105,7 +107,7 @@ export function FormularioSala({
         />
       </Campo>
 
-      <Campo etiqueta="Dirección" ayuda="Calle y altura, si la sabés.">
+      <Campo etiqueta={tx("Dirección")} ayuda={tx("Calle y altura, si la sabés.")}>
         <input
           name="direccion"
           maxLength={120}
@@ -117,21 +119,21 @@ export function FormularioSala({
       {/* El país no se corrige por votos: lo cambia quien la cargó o la
           administración. */}
       {!sugiriendo ? (
-        <Campo etiqueta="País">
+        <Campo etiqueta={tx("País")}>
           <select name="pais" required value={pais} onChange={(e) => setPais(e.target.value)} className={CAMPO}>
             {LISTA_PAISES.map((p) => (
-              <option key={p.id} value={p.id}>{p.nombre}</option>
+              <option key={p.id} value={p.id}>{tx(p.nombre)}</option>
             ))}
           </select>
         </Campo>
       ) : (
-        pais !== "AR" && <p className="text-sm text-texto-suave">País: {nombrePais(pais)}</p>
+        pais !== "AR" && <p className="text-sm text-texto-suave">{tx("País:")} {tx(nombrePais(pais))}</p>
       )}
 
       {/* Las zonas son las provincias argentinas; afuera alcanza con la ciudad,
           que se guarda en el mismo lugar que el barrio. */}
       {pais !== "AR" && (
-        <Campo etiqueta="Ciudad">
+        <Campo etiqueta={tx("Ciudad")}>
           <input
             name="barrio"
             required
@@ -142,7 +144,7 @@ export function FormularioSala({
         </Campo>
       )}
 
-      {pais === "AR" && <Campo etiqueta="Zona">
+      {pais === "AR" && <Campo etiqueta={tx("Zona")}>
         <select
           name="zona"
           required
@@ -150,24 +152,24 @@ export function FormularioSala({
           onChange={(e) => setZona(e.target.value)}
           className={CAMPO}
         >
-          <option value="">Elegí una…</option>
-          <optgroup label="Buenos Aires">
+          <option value="">{tx("Elegí una…")}</option>
+          <optgroup label={tx("Buenos Aires")}>
             {ZONAS_AMBA.map(([id, z]) => (
-              <option key={id} value={id}>{z.label}</option>
+              <option key={id} value={id}>{tx(z.label)}</option>
             ))}
           </optgroup>
-          <optgroup label="Resto del país">
+          <optgroup label={tx("Resto del país")}>
             {ZONAS_PROVINCIAS.map(([id, z]) => (
-              <option key={id} value={id}>{z.label}</option>
+              <option key={id} value={id}>{tx(z.label)}</option>
             ))}
           </optgroup>
         </select>
       </Campo>}
 
       {pais === "AR" && zona === "caba" && (
-        <Campo etiqueta="Barrio">
+        <Campo etiqueta={tx("Barrio")}>
           <select name="barrio" className={CAMPO} defaultValue={inicial?.barrio ?? ""}>
-            <option value="">Sin especificar</option>
+            <option value="">{tx("Sin especificar")}</option>
             {ZONAS.caba.barrios.map((b) => (
               <option key={b} value={b}>{b}</option>
             ))}
@@ -176,15 +178,15 @@ export function FormularioSala({
       )}
 
       <div className="grid sm:grid-cols-2 gap-4">
-        <Campo etiqueta="Teléfono">
+        <Campo etiqueta={tx("Teléfono")}>
           <input
             name="telefono"
             className={CAMPO}
-            placeholder="Opcional"
+            placeholder={tx("Opcional")}
             defaultValue={inicial?.telefono ?? ""}
           />
         </Campo>
-        <Campo etiqueta="Instagram">
+        <Campo etiqueta={tx("Instagram")}>
           <input
             name="instagram"
             className={CAMPO}
@@ -195,8 +197,8 @@ export function FormularioSala({
       </div>
 
       <Campo
-        etiqueta="Ubicación en el mapa"
-        ayuda="Tocá dónde está. Acá el punto es exacto: es un club, no un domicilio particular."
+        etiqueta={tx("Ubicación en el mapa")}
+        ayuda={tx("Tocá dónde está. Acá el punto es exacto: es un club, no un domicilio particular.")}
       >
         <MapaSelector
           key={pais}
@@ -223,15 +225,15 @@ export function FormularioSala({
             className="size-4 accent-[var(--acento)]"
           />
           <span>
-            Visible en el mapa
+            {tx("Visible en el mapa")}
             <span className="text-texto-suave">
-              {" "}— destildá para ocultarla sin borrarla
+              {" "}{tx("— destildá para ocultarla sin borrarla")}
             </span>
           </span>
         </label>
       )}
 
-      <Campo etiqueta={editando ? "Nota interna" : "Algo más que quieras contarnos"}>
+      <Campo etiqueta={editando ? tx("Nota interna") : tx("Algo más que quieras contarnos")}>
         <textarea
           name="nota"
           rows={3}
@@ -243,13 +245,13 @@ export function FormularioSala({
 
       {sugiriendo && (
         <Campo
-          etiqueta="¿De dónde sacaste el dato?"
-          ayuda="Opcional, pero es lo que mira el que va a avalar la corrección."
+          etiqueta={tx("¿De dónde sacaste el dato?")}
+          ayuda={tx("Opcional, pero es lo que mira el que va a avalar la corrección.")}
         >
           <input
             name="motivo"
             maxLength={200}
-            placeholder="Me lo dijeron en la sala"
+            placeholder={tx("Me lo dijeron en la sala")}
             className={CAMPO}
           />
         </Campo>
@@ -257,7 +259,7 @@ export function FormularioSala({
 
       {estado.error && (
         <p className="rounded-lg border border-alerta/40 bg-alerta/10 px-3 py-2 text-sm text-alerta">
-          {estado.error}
+          {tx(estado.error)}
         </p>
       )}
 
@@ -267,12 +269,12 @@ export function FormularioSala({
         className="w-full rounded-lg bg-acento text-acento-texto font-medium py-3 hover:opacity-90 disabled:opacity-50"
       >
         {enviando
-          ? "Guardando…"
+          ? tx("Guardando…")
           : sugiriendo
-            ? "Proponer la corrección"
+            ? tx("Proponer la corrección")
             : editando
-              ? "Guardar cambios"
-              : "Proponer la sala"}
+              ? tx("Guardar cambios")
+              : tx("Proponer la sala")}
       </button>
     </form>
   );

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { TEXTOS } from "@/lib/desafios/textos";
+import { useTextos, useTx } from "@/components/idioma";
 
 const SECCIONES = [
   { href: "/desafios", clave: "inicio" },
@@ -13,9 +13,11 @@ const SECCIONES = [
 ] as const;
 
 export function NavDesafios() {
+  const tx = useTx();
+  const t = useTextos();
   const actual = usePathname();
   return (
-    <nav aria-label="Desafíos" className="mx-auto flex max-w-4xl gap-2 overflow-x-auto px-4 pt-4">
+    <nav aria-label={tx("Desafíos")} className="mx-auto flex max-w-4xl gap-2 overflow-x-auto px-4 pt-4">
       {SECCIONES.map(({ href, clave }) => {
         const activa = actual === href;
         return (
@@ -27,7 +29,7 @@ export function NavDesafios() {
               activa ? "bg-white text-tinta" : "bg-album-hondo text-white hover:underline"
             }`}
           >
-            {TEXTOS.desafios.nav[clave]}
+            {t.desafios.nav[clave]}
           </Link>
         );
       })}

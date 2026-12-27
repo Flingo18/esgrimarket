@@ -11,6 +11,9 @@
  * original en vez de inventar un número.
  */
 
+import { type Tx, txEs } from "./idioma/idioma";
+
+
 import type { Moneda } from "./taxonomy";
 
 export type Cotizacion = {
@@ -112,21 +115,23 @@ export function convertirPrecio(
     : { usd: Math.round(monto / cotizacion.venta), ars: monto, monedaBase, cotizacion };
 }
 
-const FMT_USD = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
-const FMT_ARS = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
+/** En inglés los miles van con coma: "1.200" se leería como uno con dos. */
+const formatear = (monto: number, region: string) =>
+  new Intl.NumberFormat(region, { maximumFractionDigits: 0 }).format(monto);
 
-export function formatearUSD(monto: number): string {
-  return `US$ ${FMT_USD.format(monto)}`;
+export function formatearUSD(monto: number, region = "es-AR"): string {
+  return `US$ ${formatear(monto, region)}`;
 }
 
-export function formatearARS(monto: number): string {
-  return `$ ${FMT_ARS.format(monto)}`;
+export function formatearARS(monto: number, region = "es-AR"): string {
+  // Fuera de Argentina, "$" a secas se lee como dólares.
+  return `${region === "es-AR" ? "$" : "AR$"} ${formatear(monto, region)}`;
 }
 
 /** "blue al 28/08" — para que nadie discuta de dónde salió el número. */
-export function leyendaCotizacion(cotizacion: Cotizacion): string {
+export function leyendaCotizacion(cotizacion: Cotizacion, tx: Tx = txEs): string {
   const f = new Date(cotizacion.actualizado);
   const dia = String(f.getDate()).padStart(2, "0");
   const mes = String(f.getMonth() + 1).padStart(2, "0");
-  return `blue al ${dia}/${mes}`;
+  return tx("blue al {0}", `${dia}/${mes}`);
 }

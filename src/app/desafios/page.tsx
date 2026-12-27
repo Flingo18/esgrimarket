@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Aviso, Chapa, estiloBoton, Tarjeta, Vacio } from "@/components/desafios/ui";
 import { requerirCompetidor, usuarioActual } from "@/lib/desafios/datos";
 import { type Desafio, enEspera, enRiesgo, faltaParaSubir, meToca } from "@/lib/desafios/tipos";
-import { TEXTOS } from "@/lib/desafios/textos";
+import { textosActuales } from "@/lib/idioma/servidor";
 import { ANCHO, FilaDesafio } from "./partes";
 
 /** Lo pendiente primero; después cómo viene cada esgrimista de la cuenta. */
@@ -11,7 +11,7 @@ export default async function MisDesafiosPage() {
   // Sin cuenta, lo que hay para ver es el ranking: explica de qué se trata.
   if (!(await usuarioActual())) redirect("/desafios/ranking");
   const { competidores, desafios } = await requerirCompetidor();
-  const t = TEXTOS;
+  const t = await textosActuales();
   const td = t.desafios;
   const varios = competidores.length > 1;
   const nombre = (id: string) => (varios ? competidores.find((c) => c.id === id)?.nombre : undefined);

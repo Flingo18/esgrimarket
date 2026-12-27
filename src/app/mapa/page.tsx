@@ -1,3 +1,4 @@
+import { traductor } from "@/lib/idioma/servidor";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -19,17 +20,21 @@ import {
 import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
-export const metadata: Metadata = {
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await traductor();
+  return {
   alternates: { canonical: "/mapa" },
   openGraph: { url: "/mapa" },
-  title: "Mapa de salas",
+  title: tx("Mapa de salas"),
   description:
-    "Dónde se practica esgrima en Argentina y en Latinoamérica, y dónde se puede retirar lo que está publicado.",
+    tx("Dónde se practica esgrima en Argentina y en Latinoamérica, y dónde se puede retirar lo que está publicado."),
 };
+}
 
 export default async function PaginaMapa({
   searchParams,
 }: PageProps<"/mapa">) {
+  const tx = await traductor();
   const params = await searchParams;
   const ver = params.ver === "productos" ? "productos" : "salas";
   // El valor viene como "categoria" o "categoria:tipo": un solo control da
@@ -41,7 +46,7 @@ export default async function PaginaMapa({
     categoria && tipoCrudo in TIPOS_POR_CATEGORIA[categoria] ? tipoCrudo : "";
 
   const pais = paisDelMapa(params.pais, (await headers()).get("x-vercel-ip-country"));
-  const nombreDelPais = pais === TODOS ? "Latinoamérica" : PAISES_SALAS[pais].nombre;
+  const nombreDelPais = pais === TODOS ? tx("Latinoamérica") : tx(PAISES_SALAS[pais].nombre);
 
   const supabase = await crearClienteServidor();
 
@@ -138,12 +143,12 @@ export default async function PaginaMapa({
         <div className="grid gap-6 lg:grid-cols-[21rem_1fr] lg:gap-10">
           <div className="min-w-0">
             <h1 className="text-[2.6rem] sm:text-6xl font-black leading-[0.95] tracking-[-0.03em]">
-              {ver === "salas" ? "Mapa de salas" : "Mapa de productos"}
+              {ver === "salas" ? tx("Mapa de salas") : tx("Mapa de productos")}
             </h1>
             <p className="mt-4 text-lg leading-snug max-w-[36ch] text-pretty">
               {ver === "salas"
-                ? `Dónde se practica esgrima en ${nombreDelPais}.`
-                : "Dónde se puede retirar lo que está publicado."}
+                ? tx("Dónde se practica esgrima en {0}.", nombreDelPais)
+                : tx("Dónde se puede retirar lo que está publicado.")}
             </p>
 
             {/* Una capa a la vez: con las salas y todas las zonas de entrega
@@ -151,8 +156,8 @@ export default async function PaginaMapa({
             <div className="mt-5 inline-flex rounded-full bg-album-hondo p-1">
               {(
                 [
-                  ["salas", "Salas"],
-                  ["productos", "Productos"],
+                  ["salas", tx("Salas")],
+                  ["productos", tx("Productos")],
                 ] as const
               ).map(([v, etiqueta]) => (
                 <Link
@@ -175,17 +180,17 @@ export default async function PaginaMapa({
                   <input type="hidden" name="ver" value="productos" />
                   <select
                     name="que"
-                    aria-label="Qué producto"
+                    aria-label={tx("Qué producto")}
                     defaultValue={que}
                     className="papel min-h-11 min-w-0 flex-1 rounded-xl px-3.5 text-base"
                   >
-                    <option value="">Todos los productos</option>
+                    <option value="">{tx("Todos los productos")}</option>
                     {(Object.keys(CATEGORIAS) as Categoria[]).map((cat) => (
-                      <optgroup key={cat} label={CATEGORIAS[cat]}>
-                        <option value={cat}>Todo de {CATEGORIAS[cat].toLowerCase()}</option>
+                      <optgroup key={cat} label={tx(CATEGORIAS[cat])}>
+                        <option value={cat}>{tx("Todo de")} {tx(CATEGORIAS[cat]).toLowerCase()}</option>
                         {Object.entries(TIPOS_POR_CATEGORIA[cat]).map(([t, meta]) => (
                           <option key={`${cat}:${t}`} value={`${cat}:${t}`}>
-                            {meta.label}
+                            {tx(meta.label)}
                           </option>
                         ))}
                       </optgroup>
@@ -195,12 +200,11 @@ export default async function PaginaMapa({
                     type="submit"
                     className="min-h-11 rounded-xl bg-white text-tinta font-extrabold px-4 hover:bg-amarillo"
                   >
-                    Filtrar
+                    {tx("Filtrar")}
                   </button>
                 </form>
                 <p className="mt-4 max-w-[44ch]">
-                  El círculo es la zona aproximada de entrega, no el domicilio
-                  de nadie: el punto viene corrido al azar a 500 metros.
+                  {tx("El círculo es la zona aproximada de entrega, no el domicilio de nadie: el punto viene corrido al azar a 500 metros.")}
                 </p>
               </>
             ) : (
@@ -211,14 +215,14 @@ export default async function PaginaMapa({
                 <form key={pais} className="flex gap-2">
                   <select
                     name="pais"
-                    aria-label="País"
+                    aria-label={tx("País")}
                     defaultValue={pais}
                     className="papel min-h-11 min-w-0 flex-1 rounded-xl px-3.5 text-base"
                   >
-                    <option value={TODOS}>Todos los países ({todasLasSalas?.length ?? 0})</option>
+                    <option value={TODOS}>{tx("Todos los países (")}{todasLasSalas?.length ?? 0})</option>
                     {LISTA_PAISES.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.nombre} ({cuantasEn.get(p.id) ?? 0})
+                        {tx(p.nombre)} ({cuantasEn.get(p.id) ?? 0})
                       </option>
                     ))}
                   </select>
@@ -226,21 +230,20 @@ export default async function PaginaMapa({
                     type="submit"
                     className="min-h-11 rounded-xl bg-white text-tinta font-extrabold px-4 hover:bg-amarillo"
                   >
-                    Filtrar
+                    {tx("Filtrar")}
                   </button>
                 </form>
                 <p className="mt-5 max-w-[44ch]">
-                  ¿Falta tu club? Cargalo vos: esto lo arma la comunidad, no la
-                  administración, que sólo lo revisa y lo publica.{" "}
+                  {tx("¿Falta tu club? Cargalo vos: esto lo arma la comunidad, no la administración, que sólo lo revisa y lo publica.")}{" "}
                   <Link href="/como-funciona" className={enlaceBlanco}>
-                    Cómo funciona
+                    {tx("Cómo funciona")}
                   </Link>
                 </p>
                 <Link
                   href={pais === TODOS ? "/salas/proponer" : `/salas/proponer?pais=${pais}`}
                   className="mt-4 inline-flex min-h-12 items-center rounded-full bg-amarillo px-6 text-lg font-extrabold text-tinta hover:bg-white"
                 >
-                  Agregar mi sala
+                  {tx("Agregar mi sala")}
                 </Link>
               </div>
             )}
@@ -267,16 +270,16 @@ export default async function PaginaMapa({
           <section className="mt-12">
             <h2 className="text-3xl sm:text-4xl font-black tracking-[-0.02em]">
               {salas.length === 0
-                ? `Todavía no hay salas de ${nombreDelPais}`
+                ? tx("Todavía no hay salas de {0}", nombreDelPais)
                 : pais === TODOS
-                  ? "Todas las salas"
-                  : `Salas de ${nombreDelPais}`}
+                  ? tx("Todas las salas")
+                  : tx("Salas de {0}", nombreDelPais)}
             </h2>
             {salas.length === 0 && (
               <p className="mt-3 max-w-[60ch] text-lg">
-                Si conocés una, agregala vos y va a ser la primera.{" "}
+                {tx("Si conocés una, agregala vos y va a ser la primera.")}{" "}
                 <Link href={`/mapa?pais=${TODOS}`} className={enlaceBlanco}>
-                  Ver las de todos los países
+                  {tx("Ver las de todos los países")}
                 </Link>
               </p>
             )}
@@ -316,8 +319,8 @@ export default async function PaginaMapa({
                         className="mt-1 self-start py-1 font-bold text-enlace underline underline-offset-4"
                       >
                         {pendientesDeSala === 1
-                          ? "1 corrección propuesta"
-                          : `${pendientesDeSala} correcciones propuestas`}
+                          ? tx("1 corrección propuesta")
+                          : tx("{0} correcciones propuestas", pendientesDeSala)}
                       </Link>
                     )}
                     {enMapa ? (
@@ -328,25 +331,25 @@ export default async function PaginaMapa({
                           rel="noreferrer"
                           className="min-h-11 inline-flex items-center font-bold text-enlace underline decoration-2 underline-offset-4"
                         >
-                          Cómo llegar
+                          {tx("Cómo llegar")}
                         </a>
                         <Link
                           href={`/salas/${s.id}/corregir`}
                           className="min-h-11 inline-flex items-center text-sm text-texto-suave underline underline-offset-4 hover:text-texto"
                         >
-                          ¿Falta un dato o está mal?
+                          {tx("¿Falta un dato o está mal?")}
                         </Link>
                       </p>
                     ) : (
                       /* Es justo el caso donde corregir sirve más: agregarle el
                          punto la pone en el mapa. Por eso es un hueco. */
                       <p className="mt-auto pt-2">
-                        Sin dirección exacta, por eso no está en el mapa.{" "}
+                        {tx("Sin dirección exacta, por eso no está en el mapa.")}{" "}
                         <Link
                           href={`/salas/${s.id}/corregir`}
                           className="inline-block py-1 font-bold text-amarillo underline decoration-2 underline-offset-4"
                         >
-                          ¿Sabés dónde queda? Agregalo
+                          {tx("¿Sabés dónde queda? Agregalo")}
                         </Link>
                       </p>
                     )}
@@ -363,16 +366,15 @@ export default async function PaginaMapa({
                 que encabeza. */}
             <h2 className="text-3xl sm:text-4xl font-black tracking-[-0.02em]">
               {cuantasPublicaciones === 0
-                ? "Sin publicaciones para mostrar"
-                : `${cuantasPublicaciones} ${cuantasPublicaciones === 1 ? "publicación" : "publicaciones"} en el mapa`}
+                ? tx("Sin publicaciones para mostrar")
+                : tx("{0} {1} en el mapa", cuantasPublicaciones, cuantasPublicaciones === 1 ? tx("publicación") : tx("publicaciones"))}
             </h2>
 
             {cuantasPublicaciones === 0 ? (
               <p className="mt-3 max-w-[60ch] text-lg">
-                Puede ser por el filtro, o porque las publicaciones de ese tipo
-                no cargaron zona de entrega.{" "}
+                {tx("Puede ser por el filtro, o porque las publicaciones de ese tipo no cargaron zona de entrega.")}{" "}
                 <Link href="/mapa?ver=productos" className={enlaceBlanco}>
-                  Ver todas
+                  {tx("Ver todas")}
                 </Link>
               </p>
             ) : (
@@ -384,9 +386,11 @@ export default async function PaginaMapa({
                         {p.titulo}
                       </span>
                       <span className="mt-1 block text-texto-suave">
-                        {TIPOS_POR_CATEGORIA[p.categoria as Categoria]?.[p.tipo]?.label ??
-                          CATEGORIAS[p.categoria as Categoria] ??
-                          p.categoria}
+                        {tx(
+                          TIPOS_POR_CATEGORIA[p.categoria as Categoria]?.[p.tipo]?.label ??
+                            CATEGORIAS[p.categoria as Categoria] ??
+                            p.categoria,
+                        )}
                       </span>
                     </Link>
                   </li>

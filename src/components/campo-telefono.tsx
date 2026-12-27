@@ -1,5 +1,6 @@
 "use client";
 
+import { useTx } from "@/components/idioma";
 import { useState } from "react";
 
 import { PAISES, PAIS_POR_DEFECTO, type PaisId } from "@/lib/whatsapp";
@@ -27,6 +28,7 @@ export function CampoTelefono({
   requerido?: boolean;
   className: string;
 }) {
+  const tx = useTx();
   const [pais, setPais] = useState<PaisId>(paisInicial);
 
   return (
@@ -43,7 +45,7 @@ export function CampoTelefono({
           name="pais"
           value={pais}
           onChange={(e) => setPais(e.target.value as PaisId)}
-          aria-label="País del teléfono"
+          aria-label={tx("País del teléfono")}
           className={`${className} w-auto! shrink-0`}
         >
           {(Object.keys(PAISES) as PaisId[]).map((id) => (
@@ -57,14 +59,14 @@ export function CampoTelefono({
           type="tel"
           required={requerido}
           defaultValue={valorInicial}
-          placeholder={pais === "AR" ? "11 1234-5678" : "Número sin el código de país"}
+          placeholder={pais === "AR" ? "11 1234-5678" : tx("Número sin el código de país")}
           className={`${className} min-w-0 flex-1`}
         />
       </div>
       <p className="text-xs text-texto-suave mt-1">
         {pais === "AR"
-          ? "Escribilo sin el 0 y sin el 15."
-          : `Como lo marcarías dentro de ${PAISES[pais].nombre}.`}
+          ? tx("Escribilo sin el 0 y sin el 15.")
+          : tx("Como lo marcarías dentro de {0}.", tx(PAISES[pais].nombre))}
       </p>
     </>
   );

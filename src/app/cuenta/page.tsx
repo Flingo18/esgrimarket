@@ -1,3 +1,4 @@
+import { traductor } from "@/lib/idioma/servidor";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -10,11 +11,15 @@ import { BorrarCuenta } from "@/components/borrar-cuenta";
 
 import { FormularioPerfil } from "./formulario";
 
-export const metadata: Metadata = { title: "Mi cuenta" };
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await traductor();
+  return { title: tx("Mi cuenta") };
+}
 
 
 
 export default async function PaginaCuenta() {
+  const tx = await traductor();
   const supabase = await crearClienteServidor();
   const {
     data: { user },
@@ -52,20 +57,20 @@ export default async function PaginaCuenta() {
 
   return (
     <div className="mx-auto max-w-lg px-4 py-10">
-      <h1 className="text-2xl font-semibold tracking-tight">Mi cuenta</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{tx("Mi cuenta")}</h1>
       <p className="mt-1 text-texto-suave">{user.email}</p>
 
       <div className="mt-6 rounded-xl border border-borde bg-fondo-elevado p-4 text-sm">
         <div className="flex justify-between">
-          <span className="text-texto-suave">Publicaciones activas</span>
+          <span className="text-texto-suave">{tx("Publicaciones activas")}</span>
           <span className="font-medium">
-            {activas ?? 0} de {limiteCupo ?? 5}
+            {activas ?? 0} {tx("de")} {limiteCupo ?? 5}
           </span>
         </div>
         <div className="flex justify-between mt-2">
-          <span className="text-texto-suave">Tipo de cuenta</span>
+          <span className="text-texto-suave">{tx("Tipo de cuenta")}</span>
           <span className="font-medium">
-            {ROLES[perfil?.rol as keyof typeof ROLES] ?? "Regular"}
+            {tx(ROLES[perfil?.rol as keyof typeof ROLES] ?? "Regular")}
           </span>
         </div>
       </div>
@@ -84,11 +89,11 @@ export default async function PaginaCuenta() {
 
       <p className="mt-8 text-sm text-texto-suave">
         <Link href="/mis-publicaciones" className="text-acento underline">
-          Ver mis publicaciones
+          {tx("Ver mis publicaciones")}
         </Link>
         {" · "}
         <Link href="/busquedas" className="text-acento underline">
-          Lo que estoy buscando
+          {tx("Lo que estoy buscando")}
         </Link>
       </p>
 

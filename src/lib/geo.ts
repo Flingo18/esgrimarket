@@ -10,6 +10,9 @@
  * lectura sería peor: promediando varias consultas se recupera el original.
  */
 
+import { type Tx, txEs } from "./idioma/idioma.ts";
+
+
 /** Radio máximo del corrimiento aplicado al guardar. */
 export const RADIO_OFFSET_M = 400;
 
@@ -162,9 +165,9 @@ export type ZonaId = keyof typeof ZONAS;
  * "Ciudad de Buenos Aires"; si no hay, cae al nombre de la zona. Nunca
  * devuelve el identificador crudo.
  */
-export function etiquetaUbicacion(zona: string, barrio?: string | null): string {
+export function etiquetaUbicacion(zona: string, barrio?: string | null, tx: Tx = txEs): string {
   if (barrio) return barrio;
-  return ZONAS[zona as ZonaId]?.label ?? zona;
+  return tx(ZONAS[zona as ZonaId]?.label ?? zona);
 }
 
 /**
@@ -173,10 +176,10 @@ export function etiquetaUbicacion(zona: string, barrio?: string | null): string 
  * El barrio se usa para la de CABA, que es donde aporta algo; para las demás
  * alcanza el nombre de la zona.
  */
-export function etiquetaZonas(zonas: string[], barrio?: string | null): string {
+export function etiquetaZonas(zonas: string[], barrio?: string | null, tx: Tx = txEs): string {
   const nombres = zonas.map((z) =>
-    z === "caba" && barrio ? barrio : (ZONAS[z as ZonaId]?.label ?? z),
+    z === "caba" && barrio ? barrio : tx(ZONAS[z as ZonaId]?.label ?? z),
   );
   if (nombres.length <= 1) return nombres[0] ?? "";
-  return `${nombres.slice(0, -1).join(", ")} y ${nombres.at(-1)}`;
+  return tx("{0} y {1}", nombres.slice(0, -1).join(", "), nombres.at(-1));
 }

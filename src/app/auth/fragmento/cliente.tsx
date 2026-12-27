@@ -1,10 +1,12 @@
 "use client";
 
+import { useTx } from "@/components/idioma";
 import { useEffect, useState } from "react";
 
 import { crearClienteNavegador } from "@/lib/supabase/client";
 
 export function RescatarDesdeElFragmento({ destino }: { destino: string }) {
+  const tx = useTx();
   const [fallo, setFallo] = useState(false);
 
   useEffect(() => {
@@ -30,10 +32,10 @@ export function RescatarDesdeElFragmento({ destino }: { destino: string }) {
     <div className="mx-auto max-w-md px-4 py-20 text-center">
       {fallo ? (
         <p className="text-alerta">
-          No pudimos abrir tu sesión. Pedí un código nuevo.
+          {tx("No pudimos abrir tu sesión. Pedí un código nuevo.")}
         </p>
       ) : (
-        <p className="text-texto-suave">Entrando…</p>
+        <p className="text-texto-suave">{tx("Entrando…")}</p>
       )}
     </div>
   );

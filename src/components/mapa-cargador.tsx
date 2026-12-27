@@ -1,5 +1,6 @@
 "use client";
 
+import { Txt } from "@/components/idioma";
 import dynamic from "next/dynamic";
 
 import type { Encuadre } from "@/lib/paises";
@@ -15,7 +16,7 @@ const Mapa = dynamic(() => import("./mapa"), {
   ssr: false,
   loading: () => (
     <div className="h-[60vh] lg:h-[70vh] min-h-90 w-full rounded-2xl bg-fondo-sutil grid place-items-center text-texto-suave">
-      Cargando el mapa…
+      <Txt>Cargando el mapa…</Txt>
     </div>
   ),
 });

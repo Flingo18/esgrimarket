@@ -1,3 +1,4 @@
+import { traductor } from "@/lib/idioma/servidor";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -12,11 +13,14 @@ import { crearClienteServidor } from "@/lib/supabase/server";
 import { avalesNecesarios } from "@/lib/correcciones-servidor";
 import { haceCuanto } from "@/lib/torneos";
 
-export const metadata: Metadata = {
-  title: "Correcciones",
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await traductor();
+  return {
+  title: tx("Correcciones"),
   description:
-    "Cambios propuestos por la comunidad sobre torneos y salas, esperando que alguien más los avale.",
+    tx("Cambios propuestos por la comunidad sobre torneos y salas, esperando que alguien más los avale."),
 };
+}
 
 type Correccion = {
   id: string;
@@ -31,6 +35,7 @@ type Correccion = {
 export default async function PaginaCorrecciones({
   searchParams,
 }: PageProps<"/correcciones">) {
+  const tx = await traductor();
   const { propuesta } = await searchParams;
   const supabase = await crearClienteServidor();
   const {
@@ -93,24 +98,21 @@ export default async function PaginaCorrecciones({
     .limit(5);
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="text-2xl font-semibold tracking-tight">Correcciones</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{tx("Correcciones")}</h1>
       <p className="mt-2 text-texto-suave">
-        Las fechas se reprograman y las salas se mudan. Cualquiera puede
-        proponer un arreglo, y con {necesarios} avales se aplica solo
-        — sin esperar a nadie.
+        {tx("Las fechas se reprograman y las salas se mudan. Cualquiera puede proponer un arreglo, y con")} {necesarios} {tx("avales se aplica solo — sin esperar a nadie.")}
       </p>
 
       {propuesta && (
         <p className="mt-5 rounded-lg border border-precio/40 bg-precio/10 px-3 py-2 text-sm text-precio">
-          Listo, quedó propuesta. Se aplica cuando la avalen{" "}
-          {necesarios} personas.
+          {tx("Listo, quedó propuesta. Se aplica cuando la avalen")}{" "}
+          {necesarios} {tx("personas.")}
         </p>
       )}
 
       {lista.length === 0 ? (
         <p className="mt-12 text-center text-texto-suave">
-          No hay nada esperando aval. Si ves un dato mal, corregilo desde la
-          ficha del torneo o de la sala.
+          {tx("No hay nada esperando aval. Si ves un dato mal, corregilo desde la ficha del torneo o de la sala.")}
         </p>
       ) : (
         <ul className="mt-8 space-y-4">
@@ -131,25 +133,25 @@ export default async function PaginaCorrecciones({
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <Link href={destino} className="font-medium hover:text-acento">
-                    {(actual?.nombre as string) ?? "Una entrada que ya no existe"}
+                    {(actual?.nombre as string) ?? tx("Una entrada que ya no existe")}
                   </Link>
                   <span className="text-xs text-texto-suave">
-                    {c.tabla === "torneos" ? "Torneo" : "Sala"} ·{" "}
-                    {quien ? `propuesta por ${quien}` : "propuesta por alguien de la comunidad"}{" "}
-                    {haceCuanto(c.creado_en)}
+                    {c.tabla === "torneos" ? tx("Torneo") : tx("Sala")} ·{" "}
+                    {quien ? tx("propuesta por {0}", quien) : tx("propuesta por alguien de la comunidad")}{" "}
+                    {haceCuanto(c.creado_en, tx)}
                   </span>
                 </div>
 
                 <ul className="mt-3 space-y-1.5 text-sm">
                   {Object.entries(c.campos).map(([campo, nuevo]) => (
                     <li key={campo} className="flex flex-wrap gap-x-2">
-                      <span className="text-texto-suave">{etiquetaCampo(campo)}:</span>
+                      <span className="text-texto-suave">{etiquetaCampo(campo, tx)}:</span>
                       <span className="line-through text-texto-suave">
-                        {mostrarValor(campo, actual?.[campo], nombresDeSala)}
+                        {mostrarValor(campo, actual?.[campo], nombresDeSala, tx)}
                       </span>
                       <span aria-hidden>→</span>
                       <span className="font-medium">
-                        {mostrarValor(campo, nuevo, nombresDeSala)}
+                        {mostrarValor(campo, nuevo, nombresDeSala, tx)}
                       </span>
                     </li>
                   ))}
@@ -161,8 +163,8 @@ export default async function PaginaCorrecciones({
 
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <span className="text-sm text-texto-suave">
-                    {votantes.length} de {necesarios} avales
-                    {faltan > 0 && ` · faltan ${faltan}`}
+                    {votantes.length} {tx("de")} {necesarios} {tx("avales")}
+                    {faltan > 0 && tx(" · faltan {0}", faltan)}
                   </span>
 
                   {esMia ? (
@@ -172,7 +174,7 @@ export default async function PaginaCorrecciones({
                         type="submit"
                         className="rounded-lg border border-borde px-3 py-1.5 text-sm hover:border-alerta hover:text-alerta"
                       >
-                        Retirarla
+                        {tx("Retirarla")}
                       </button>
                     </form>
                   ) : yaAvale ? (
@@ -182,7 +184,7 @@ export default async function PaginaCorrecciones({
                         type="submit"
                         className="rounded-lg border border-borde px-3 py-1.5 text-sm text-texto-suave hover:text-texto"
                       >
-                        Ya la avalaste — retirar
+                        {tx("Ya la avalaste — retirar")}
                       </button>
                     </form>
                   ) : (
@@ -192,7 +194,7 @@ export default async function PaginaCorrecciones({
                         type="submit"
                         className="rounded-lg bg-acento text-acento-texto text-sm font-medium px-4 py-1.5 hover:opacity-90"
                       >
-                        Está bien, que se aplique
+                        {tx("Está bien, que se aplique")}
                       </button>
                     </form>
                   )}
@@ -204,7 +206,7 @@ export default async function PaginaCorrecciones({
                         type="submit"
                         className="rounded-lg border border-borde px-3 py-1.5 text-sm text-alerta hover:border-alerta"
                       >
-                        Descartar
+                        {tx("Descartar")}
                       </button>
                     </form>
                   )}
@@ -212,7 +214,7 @@ export default async function PaginaCorrecciones({
 
                 {esAdmin && !yaAvale && !esMia && (
                   <p className="mt-2 text-xs text-texto-suave">
-                    Tu aval la aplica sola, sin esperar a los demás.
+                    {tx("Tu aval la aplica sola, sin esperar a los demás.")}
                   </p>
                 )}
               </li>
@@ -224,17 +226,17 @@ export default async function PaginaCorrecciones({
       {aplicadas && aplicadas.length > 0 && (
         <section className="mt-12">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-texto-suave">
-            Últimos arreglos
+            {tx("Últimos arreglos")}
           </h2>
           <ul className="mt-3 space-y-2 text-sm text-texto-suave">
             {aplicadas.map((c) => (
               <li key={c.id}>
-                Se corrigió{" "}
+                {tx("Se corrigió")}{" "}
                 {Object.keys(c.campos as Record<string, unknown>)
-                  .map((k) => etiquetaCampo(k).toLowerCase())
+                  .map((k) => etiquetaCampo(k, tx).toLowerCase())
                   .join(", ")}{" "}
-                en {c.tabla === "torneos" ? "un torneo" : "una sala"} ·{" "}
-                {c.resuelto_en && haceCuanto(c.resuelto_en)}
+                {tx("en")} {c.tabla === "torneos" ? tx("un torneo") : tx("una sala")} ·{" "}
+                {c.resuelto_en && haceCuanto(c.resuelto_en, tx)}
               </li>
             ))}
           </ul>

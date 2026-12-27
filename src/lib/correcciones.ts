@@ -10,6 +10,7 @@
  */
 
 import { FEDERACIONES } from "./torneos";
+import { type Tx, txEs } from "./idioma/idioma";
 import { ZONAS } from "./geo";
 import { ARMAS } from "./taxonomy";
 
@@ -59,8 +60,8 @@ const ETIQUETAS: Record<string, string> = {
   lng: "Ubicación en el mapa",
 };
 
-export function etiquetaCampo(campo: string): string {
-  return ETIQUETAS[campo] ?? campo;
+export function etiquetaCampo(campo: string, tx: Tx = txEs): string {
+  return tx(ETIQUETAS[campo] ?? campo);
 }
 
 /**
@@ -73,27 +74,28 @@ export function mostrarValor(
   campo: string,
   valor: unknown,
   nombresDeSala?: Map<string, string>,
+  tx: Tx = txEs,
 ): string {
   if (campo !== "armas" && (valor === null || valor === undefined || valor === "")) {
-    return "vacío";
+    return tx("vacío");
   }
 
   if (campo === "federacion") {
-    return FEDERACIONES[valor as keyof typeof FEDERACIONES] ?? String(valor);
+    return tx(FEDERACIONES[valor as keyof typeof FEDERACIONES] ?? String(valor));
   }
   if (campo === "sala_id") {
-    return nombresDeSala?.get(String(valor)) ?? "otro club";
+    return nombresDeSala?.get(String(valor)) ?? tx("otro club");
   }
   if (campo === "zona") {
-    return ZONAS[valor as keyof typeof ZONAS]?.label ?? String(valor);
+    return tx(ZONAS[valor as keyof typeof ZONAS]?.label ?? String(valor));
   }
   if (campo === "organizador_tipo") {
-    return valor === "club" ? "Un club" : "Una federación";
+    return valor === "club" ? tx("Un club") : tx("Una federación");
   }
   if (campo === "armas") {
     const lista = Array.isArray(valor) ? valor : [];
-    if (lista.length === 0) return "sin cargar";
-    return lista.map((a) => ARMAS[a as keyof typeof ARMAS] ?? a).join(", ");
+    if (lista.length === 0) return tx("sin cargar");
+    return lista.map((a) => tx(ARMAS[a as keyof typeof ARMAS] ?? a)).join(", ");
   }
   if (campo === "lat" || campo === "lng") {
     return Number(valor).toFixed(5);
@@ -155,11 +157,12 @@ export function cambiosVisibles(
   campos: Record<string, unknown>,
   actual: Record<string, unknown> | undefined,
   nombresDeSala?: Map<string, string>,
+  tx: Tx = txEs,
 ): CambioVisible[] {
   return Object.entries(campos).map(([campo, nuevo]) => ({
     campo,
-    etiqueta: etiquetaCampo(campo),
-    antes: mostrarValor(campo, actual?.[campo], nombresDeSala),
-    despues: mostrarValor(campo, nuevo, nombresDeSala),
+    etiqueta: etiquetaCampo(campo, tx),
+    antes: mostrarValor(campo, actual?.[campo], nombresDeSala, tx),
+    despues: mostrarValor(campo, nuevo, nombresDeSala, tx),
   }));
 }

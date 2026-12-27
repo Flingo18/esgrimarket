@@ -1,5 +1,6 @@
 "use client";
 
+import { useTx } from "@/components/idioma";
 import { useMemo, useState } from "react";
 
 import { ModalTorneo, type TorneoDetalle } from "./modal-torneo";
@@ -38,6 +39,7 @@ export function CalendarioTorneos({
   torneos: TorneoCalendario[];
   correcciones?: Map<string, CorreccionConCambios[]>;
 }) {
+  const tx = useTx();
   const hoy = new Date();
   const [anio, setAnio] = useState(hoy.getFullYear());
   const [mes, setMes] = useState(hoy.getMonth());
@@ -136,18 +138,18 @@ export function CalendarioTorneos({
           type="button"
           onClick={() => mover(-1)}
           className="grid size-11 place-items-center rounded-full bg-fondo-sutil text-lg font-bold hover:bg-acento-suave"
-          aria-label="Mes anterior"
+          aria-label={tx("Mes anterior")}
         >
           ←
         </button>
         <p className="text-xl font-extrabold">
-          {MESES[mes]} {anio}
+          {tx(MESES[mes])} {anio}
         </p>
         <button
           type="button"
           onClick={() => mover(1)}
           className="grid size-11 place-items-center rounded-full bg-fondo-sutil text-lg font-bold hover:bg-acento-suave"
-          aria-label="Mes siguiente"
+          aria-label={tx("Mes siguiente")}
         >
           →
         </button>
@@ -156,7 +158,7 @@ export function CalendarioTorneos({
       <div className="mt-4 grid grid-cols-7 text-center">
         {DIAS.map((d) => (
           <div key={d} className="text-xs text-texto-suave pb-2">
-            {d}
+            {tx(d)}
           </div>
         ))}
       </div>
@@ -192,7 +194,7 @@ export function CalendarioTorneos({
                   onClick={() => setAbiertoId(b.torneo.id)}
                   title={
                     correcciones?.get(b.torneo.id)?.length
-                      ? `${b.torneo.nombre} — hay una corrección propuesta`
+                      ? tx("{0} — hay una corrección propuesta", b.torneo.nombre)
                       : b.torneo.nombre
                   }
                   style={{
@@ -222,9 +224,9 @@ export function CalendarioTorneos({
       </div>
 
       <p className="mt-3 text-sm text-texto-suave text-center">
-        Tocá un torneo para ver los detalles.
+        {tx("Tocá un torneo para ver los detalles.")}
         {[...(correcciones?.values() ?? [])].some((c) => c.length > 0) && (
-          <> Los marcados con ✎ tienen una corrección esperando aval.</>
+          <> {tx("Los marcados con ✎ tienen una corrección esperando aval.")}</>
         )}
       </p>
 

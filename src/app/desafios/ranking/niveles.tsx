@@ -1,10 +1,10 @@
 import { fechaCorta, Tarjeta } from "@/components/desafios/ui";
-import { TEXTOS } from "@/lib/desafios/textos";
+import { textosActuales } from "@/lib/idioma/servidor";
 import { conSigno, INICIO_SEMANAL, UMBRALES } from "@/lib/desafios/tipos";
 
 /** Los 100 niveles, cuánto vale cada asalto y la pérdida por semana sin tirar. */
-export function Niveles() {
-  const td = TEXTOS.desafios;
+export async function Niveles() {
+  const td = (await textosActuales()).desafios;
   const tn = td.ranking.niveles;
   const parrafos = (ps: string[]) => ps.map((p) => <p key={p}>{p}</p>);
 

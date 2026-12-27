@@ -23,7 +23,7 @@ import {
   topeReloj,
   toque,
 } from "@/lib/desafios/asalto";
-import { TEXTOS } from "@/lib/desafios/textos";
+import { useTextos } from "@/components/idioma";
 import { informar } from "../acciones";
 
 type Nombres = readonly [string, string];
@@ -73,7 +73,7 @@ function usePantallaPrendida(corriendo: boolean) {
 }
 
 function Tablero({ desafioId, nombres }: { desafioId: string | null; nombres: Nombres }) {
-  const t = TEXTOS;
+  const t = useTextos();
   const tr = t.desafios.reloj;
   const clave = `esgrimarket-asalto:${desafioId ?? "libre"}`;
   const [a, setA] = useState<Asalto>(() => leerGuardado(clave));
@@ -242,7 +242,7 @@ function Tablero({ desafioId, nombres }: { desafioId: string | null; nombres: No
 }
 
 function Minuto({ signo, onClick, disabled }: { signo: 1 | -1; onClick: () => void; disabled: boolean }) {
-  const t = TEXTOS.desafios.reloj;
+  const t = useTextos().desafios.reloj;
   return (
     <button
       type="button"
@@ -271,7 +271,7 @@ function LadoPista({
   onQuitar: () => void;
   onTarjeta: (t: "amarilla" | "roja" | "negra") => void;
 }) {
-  const t = TEXTOS.desafios.reloj;
+  const t = useTextos().desafios.reloj;
   const fin = !!a.fin;
   const { amarillas, rojas, negra } = a.tarjetas[l];
   const boton = "min-h-11 rounded-lg px-1 text-xs font-semibold disabled:opacity-40";

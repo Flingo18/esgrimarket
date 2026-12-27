@@ -1,5 +1,6 @@
 "use client";
 
+import { useTx } from "@/components/idioma";
 import { useActionState, useState } from "react";
 
 import { actualizarTorneo, proponerTorneo } from "@/acciones/torneos";
@@ -68,6 +69,7 @@ export function FormularioTorneo({
   inicial?: TorneoEditable;
   puedeEditar?: boolean;
 }) {
+  const tx = useTx();
   const editando = Boolean(inicial);
   const sugiriendo = editando && !puedeEditar;
   const [estado, accion, enviando] = useActionState(
@@ -81,7 +83,7 @@ export function FormularioTorneo({
   if (estado.ok) {
     return (
       <div className="rounded-xl border border-precio/40 bg-precio/10 p-4">
-        <p className="text-precio">{estado.ok}</p>
+        <p className="text-precio">{tx(estado.ok)}</p>
       </div>
     );
   }
@@ -90,7 +92,7 @@ export function FormularioTorneo({
     <form action={accion} className="space-y-5">
       {inicial && <input type="hidden" name="id" value={inicial.id} />}
 
-      <Campo etiqueta="Nombre del torneo">
+      <Campo etiqueta={tx("Nombre del torneo")}>
         <input
           name="nombre"
           required
@@ -100,12 +102,12 @@ export function FormularioTorneo({
         />
       </Campo>
 
-      <Campo etiqueta="¿Quién lo organiza?">
+      <Campo etiqueta={tx("¿Quién lo organiza?")}>
         <div className="flex gap-4">
           {(
             [
-              ["federacion", "Una federación"],
-              ["club", "Un club"],
+              ["federacion", tx("Una federación")],
+              ["club", tx("Un club")],
             ] as const
           ).map(([valor, etiqueta]) => (
             <label key={valor} className="flex items-center gap-2 text-sm">
@@ -124,23 +126,23 @@ export function FormularioTorneo({
       </Campo>
 
       {organizador === "federacion" ? (
-        <Campo etiqueta="Federación">
+        <Campo etiqueta={tx("Federación")}>
           <select
             name="federacion"
             required
             defaultValue={inicial?.federacion ?? ""}
             className={CAMPO}
           >
-            <option value="">Elegí una…</option>
+            <option value="">{tx("Elegí una…")}</option>
             {Object.entries(FEDERACIONES).map(([id, nombre]) => (
-              <option key={id} value={id}>{nombre}</option>
+              <option key={id} value={id}>{tx(nombre)}</option>
             ))}
           </select>
         </Campo>
       ) : (
         <Campo
-          etiqueta="Club organizador"
-          ayuda="Salen del mapa de salas. Si falta el club, agregalo primero desde el mapa."
+          etiqueta={tx("Club organizador")}
+          ayuda={tx("Salen del mapa de salas. Si falta el club, agregalo primero desde el mapa.")}
         >
           <select
             name="sala_id"
@@ -148,7 +150,7 @@ export function FormularioTorneo({
             defaultValue={inicial?.sala_id ?? ""}
             className={CAMPO}
           >
-            <option value="">Elegí uno…</option>
+            <option value="">{tx("Elegí uno…")}</option>
             {salas.map((s) => (
               <option key={s.id} value={s.id}>{s.nombre}</option>
             ))}
@@ -157,8 +159,8 @@ export function FormularioTorneo({
       )}
 
       <Campo
-        etiqueta="Armas"
-        ayuda="Las que se tiran en este torneo. Es lo que permite seguir sólo lo de tu arma."
+        etiqueta={tx("Armas")}
+        ayuda={tx("Las que se tiran en este torneo. Es lo que permite seguir sólo lo de tu arma.")}
       >
         <div className="flex flex-wrap gap-x-5 gap-y-2">
           {TODAS_LAS_ARMAS.map((a) => (
@@ -170,14 +172,14 @@ export function FormularioTorneo({
                 defaultChecked={inicial?.armas?.includes(a)}
                 className="size-4 accent-[var(--acento)]"
               />
-              <span>{ARMAS[a]}</span>
+              <span>{tx(ARMAS[a])}</span>
             </label>
           ))}
         </div>
       </Campo>
 
       <div className="grid sm:grid-cols-2 gap-4">
-        <Campo etiqueta="Fecha de inicio" ayuda="Dejala vacía si todavía no se confirmó.">
+        <Campo etiqueta={tx("Fecha de inicio")} ayuda={tx("Dejala vacía si todavía no se confirmó.")}>
           <input
             name="fecha_inicio"
             type="date"
@@ -185,7 +187,7 @@ export function FormularioTorneo({
             className={CAMPO}
           />
         </Campo>
-        <Campo etiqueta="Fecha de fin" ayuda="Sólo si dura más de un día.">
+        <Campo etiqueta={tx("Fecha de fin")} ayuda={tx("Sólo si dura más de un día.")}>
           <input
             name="fecha_fin"
             type="date"
@@ -196,8 +198,8 @@ export function FormularioTorneo({
       </div>
 
       <Campo
-        etiqueta="Cierre de inscripción"
-        ayuda="Es el dato que más se busca: la app avisa cuando faltan pocos días."
+        etiqueta={tx("Cierre de inscripción")}
+        ayuda={tx("Es el dato que más se busca: la app avisa cuando faltan pocos días.")}
       >
         <input
           name="cierre_inscripcion"
@@ -209,14 +211,14 @@ export function FormularioTorneo({
 
       {categorias.length > 0 && !sugiriendo && (
         <Campo
-          etiqueta="Categorías"
-          ayuda="Las que compiten en este torneo. Cada federación tiene las suyas y no coinciden, por eso van separadas."
+          etiqueta={tx("Categorías")}
+          ayuda={tx("Las que compiten en este torneo. Cada federación tiene las suyas y no coinciden, por eso van separadas.")}
         >
           <div className="space-y-3">
             {categoriasPorFederacion(categorias).map(([federacion, grupo]) => (
               <fieldset key={federacion}>
                 <legend className="text-xs font-medium text-texto-suave mb-1.5">
-                  {FEDERACIONES[federacion as keyof typeof FEDERACIONES] ?? federacion}
+                  {tx(FEDERACIONES[federacion as keyof typeof FEDERACIONES] ?? federacion)}
                 </legend>
                 <div className="flex flex-wrap gap-x-4 gap-y-2">
                   {grupo.map((c) => (
@@ -230,9 +232,9 @@ export function FormularioTorneo({
                       />
                       <span>
                         {c.nombre}
-                        {rangoEdad(c.edad_desde, c.edad_hasta) && (
+                        {rangoEdad(c.edad_desde, c.edad_hasta, tx) && (
                           <span className="text-texto-suave">
-                            {" "}({rangoEdad(c.edad_desde, c.edad_hasta)})
+                            {" "}({rangoEdad(c.edad_desde, c.edad_hasta, tx)})
                           </span>
                         )}
                       </span>
@@ -247,13 +249,11 @@ export function FormularioTorneo({
 
       {sugiriendo && (inicial?.categorias?.length ?? 0) > 0 && (
         <p className="text-xs text-texto-suave">
-          Las categorías no entran en las correcciones por votación: son la
-          lista fija contra la que se cargan los torneos. Si están mal,
-          escribilo en las notas.
+          {tx("Las categorías no entran en las correcciones por votación: son la lista fija contra la que se cargan los torneos. Si están mal, escribilo en las notas.")}
         </p>
       )}
 
-      <Campo etiqueta="Lugar" ayuda="Ej: CeNARD, Ciudad de Buenos Aires.">
+      <Campo etiqueta={tx("Lugar")} ayuda={tx("Ej: CeNARD, Ciudad de Buenos Aires.")}>
         <input
           name="lugar"
           maxLength={140}
@@ -263,8 +263,8 @@ export function FormularioTorneo({
       </Campo>
 
       <Campo
-        etiqueta="Dónde inscribirse"
-        ayuda="Un link, un mail o un teléfono. Según lo que pongas, el botón abre la página, el correo o WhatsApp."
+        etiqueta={tx("Dónde inscribirse")}
+        ayuda={tx("Un link, un mail o un teléfono. Según lo que pongas, el botón abre la página, el correo o WhatsApp.")}
       >
         <input
           name="contacto_inscripcion"
@@ -275,7 +275,7 @@ export function FormularioTorneo({
         />
       </Campo>
 
-      <Campo etiqueta="Notas" ayuda="Obligatoriedad, categorías, lo que haga falta aclarar.">
+      <Campo etiqueta={tx("Notas")} ayuda={tx("Obligatoriedad, categorías, lo que haga falta aclarar.")}>
         <textarea
           name="notas"
           rows={3}
@@ -287,13 +287,13 @@ export function FormularioTorneo({
 
       {sugiriendo && (
         <Campo
-          etiqueta="¿De dónde sacaste el dato?"
-          ayuda="Opcional, pero es lo que mira el que va a avalar la corrección. Un link a la circular o al posteo alcanza."
+          etiqueta={tx("¿De dónde sacaste el dato?")}
+          ayuda={tx("Opcional, pero es lo que mira el que va a avalar la corrección. Un link a la circular o al posteo alcanza.")}
         >
           <input
             name="motivo"
             maxLength={200}
-            placeholder="Lo publicó la FECBA el martes"
+            placeholder={tx("Lo publicó la FECBA el martes")}
             className={CAMPO}
           />
         </Campo>
@@ -301,7 +301,7 @@ export function FormularioTorneo({
 
       {estado.error && (
         <p className="rounded-lg border border-alerta/40 bg-alerta/10 px-3 py-2 text-sm text-alerta">
-          {estado.error}
+          {tx(estado.error)}
         </p>
       )}
 
@@ -311,12 +311,12 @@ export function FormularioTorneo({
         className="w-full rounded-lg bg-acento text-acento-texto font-medium py-3 hover:opacity-90 disabled:opacity-50"
       >
         {enviando
-          ? "Guardando…"
+          ? tx("Guardando…")
           : sugiriendo
-            ? "Proponer la corrección"
+            ? tx("Proponer la corrección")
             : editando
-              ? "Guardar cambios"
-              : "Proponer el torneo"}
+              ? tx("Guardar cambios")
+              : tx("Proponer el torneo")}
       </button>
     </form>
   );
