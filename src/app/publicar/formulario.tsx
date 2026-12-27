@@ -1,5 +1,6 @@
 "use client";
 
+import { LARGO_DE_CABLE } from "@/lib/idioma/idioma";
 import { Txt, useTx } from "@/components/idioma";
 import dynamic from "next/dynamic";
 import Image from "next/image";
@@ -488,7 +489,7 @@ export function FormularioPublicar({
           )}
 
           {meta.talle && (
-            <Campo etiqueta={meta.talle === "cable" ? (tx.idioma === "en" ? "Length" : "Largo") : tx("Talle")} para="talle">
+            <Campo etiqueta={meta.talle === "cable" ? LARGO_DE_CABLE[tx.idioma] : tx("Talle")} para="talle">
               <select
                 id="talle"
                 name="talle"

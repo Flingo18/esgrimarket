@@ -1,3 +1,4 @@
+import { LARGO_DE_CABLE } from "@/lib/idioma/idioma";
 import { traductor } from "@/lib/idioma/servidor";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -328,7 +329,7 @@ export default async function PaginaPublicacion({
             }
           />
           <Dato
-            nombre={meta?.talle === "cable" ? (tx.idioma === "en" ? "Length" : "Largo") : tx("Talle")}
+            nombre={meta?.talle === "cable" ? LARGO_DE_CABLE[tx.idioma] : tx("Talle")}
             valor={p.talle ? tx(mostrarTalle(p.talle as string)) : null}
           />
           <Dato

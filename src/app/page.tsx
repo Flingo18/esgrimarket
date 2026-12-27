@@ -97,7 +97,7 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
               {tx("Armá tu primer equipo de esgrima")}
             </h1>
             <p className="mt-4 mb-5 text-lg leading-snug max-w-[36ch] text-pretty">
-              {tx("Nuevo y usado, entre gente que entrena en Argentina. Arreglás directo por WhatsApp.")}
+              {tx("Nuevo y usado, entre gente que entrena. Arreglás directo por WhatsApp.")}
             </p>
 
             <Filtros

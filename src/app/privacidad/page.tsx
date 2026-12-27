@@ -35,7 +35,7 @@ export default async function PaginaPrivacidad() {
       </p>
 
       <p className="mt-6 text-texto-suave">
-        {tx("Esgrimarket es un proyecto gratuito para la comunidad de esgrima de Argentina. No vendemos datos y no hacemos publicidad dirigida. Sí usamos una herramienta de medición para entender cómo se usa el sitio; está explicado abajo.")}
+        {tx("Esgrimarket es un proyecto gratuito para la comunidad de esgrima. No vendemos datos y no hacemos publicidad dirigida. Sí usamos una herramienta de medición para entender cómo se usa el sitio; está explicado abajo.")}
       </p>
 
       <Seccion titulo={tx("Qué guardamos")}>
@@ -102,7 +102,7 @@ export default async function PaginaPrivacidad() {
           {tx("En las pantallas de los desafíos le pedimos que tape todos los textos.")}
         </p>
         <p>
-          {tx("Si elegís ver el sitio en inglés, lo recordamos con una cookie en tu navegador. No dice nada más que el idioma.")}
+          {tx("Si elegís otro idioma, lo recordamos con una cookie en tu navegador. No dice nada más que el idioma.")}
         </p>
       </Seccion>
 

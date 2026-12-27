@@ -6,7 +6,7 @@ import Script from "next/script";
 import Link from "next/link";
 
 import { ProveedorIdioma } from "@/components/idioma";
-import { EN } from "@/lib/idioma/en";
+import { DICCIONARIOS } from "@/lib/idioma/diccionarios";
 import { Encabezado } from "@/components/encabezado";
 import { jsonLd } from "@/lib/json-ld";
 
@@ -18,9 +18,9 @@ const rubik = Rubik({
 });
 
 const DESCRIPCION =
-  "Comprá y vendé equipamiento de esgrima nuevo y usado en Argentina: " +
-  "floretes, espadas, sables, caretas, chaquetillas y cables. Además, el calendario de " +
-  "torneos de la FAE y la FECBA y el mapa de salas de todo el país.";
+  "Comprá y vendé equipamiento de esgrima nuevo y usado: " +
+  "floretes, espadas, sables, caretas, chaquetillas y cables. Además, desafíos entre " +
+  "esgrimistas, el calendario de torneos y el mapa de salas de Argentina y Latinoamérica.";
 
 export async function generateMetadata(): Promise<Metadata> {
   const tx = await traductor();
@@ -37,7 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
   // declara duplicado. Cada página pone el suyo.
   openGraph: {
     type: "website",
-    locale: tx.idioma === "en" ? "en_GB" : "es_AR",
+    locale: tx.region.replace("-", "_"),
     siteName: "Esgrimarket",
     title: tx("Esgrimarket — Equipamiento de esgrima"),
     description: tx(DESCRIPCION),
@@ -70,7 +70,7 @@ const DATOS_DEL_SITIO = {
       name: "Esgrimarket",
       url: SITIO,
       description: DESCRIPCION,
-      areaServed: { "@type": "Country", name: "Argentina" },
+      areaServed: { "@type": "Place", name: "Latinoamérica" },
     },
     {
       "@type": "WebSite",
@@ -95,13 +95,13 @@ const DATOS_DEL_SITIO = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const tx = await traductor();
   return (
-    <html lang={tx.idioma === "en" ? "en" : "es-AR"} className={`${rubik.variable} h-full antialiased`}>
+    <html lang={tx.region} className={`${rubik.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: jsonLd(DATOS_DEL_SITIO) }}
         />
-        <ProveedorIdioma idioma={tx.idioma} dic={tx.idioma === "en" ? EN : null}>
+        <ProveedorIdioma idioma={tx.idioma} dic={DICCIONARIOS[tx.idioma]}>
         <Encabezado />
         {/* El aire antes del pie va adentro de main y no como margen del pie: las
             páginas que terminan en verde lo llevan hasta el borde. */}
@@ -109,7 +109,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <footer className="border-t border-borde">
           <div className="mx-auto max-w-6xl px-4 py-8 text-sm text-texto-suave space-y-2">
             <p>
-              {tx("Esgrimarket — hecho para la comunidad de esgrima de Argentina. Los precios en pesos son de referencia, calculados al dólar blue.")}
+              {tx("Esgrimarket — hecho para la comunidad de esgrima. Los precios en pesos argentinos son de referencia, calculados al dólar blue.")}
             </p>
             <p>
               {tx("No tenemos relación con las federaciones ni con los clubes. El calendario y el mapa los carga y los corrige la comunidad: son una guía, y lo oficial siempre es lo que dice la federación que organiza.")}

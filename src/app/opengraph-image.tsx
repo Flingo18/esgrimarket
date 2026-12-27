@@ -32,7 +32,7 @@ export default function Imagen() {
             Esgrimarket
           </div>
           <div style={{ fontSize: 40, lineHeight: 1.25, marginTop: 12 }}>
-            Equipamiento de esgrima nuevo y usado en Argentina
+            Equipamiento de esgrima nuevo y usado
           </div>
         </div>
 
