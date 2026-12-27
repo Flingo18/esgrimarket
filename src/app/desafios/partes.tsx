@@ -19,8 +19,8 @@ const TONO: Record<Estado, Tono> = {
 
 export const ChapaEstado = ({ estado, t }: { estado: Estado; t: Textos }) => <Chapa tono={TONO[estado]}>{t.desafios.estado[estado]}</Chapa>;
 
-export const fechaLarga = (iso: string) =>
-  new Date(iso).toLocaleDateString("es-AR", { day: "numeric", month: "long", timeZone: "America/Argentina/Buenos_Aires" });
+export const fechaLarga = (iso: string, region: string) =>
+  new Date(iso).toLocaleDateString(region, { day: "numeric", month: "long", timeZone: "America/Argentina/Buenos_Aires" });
 
 /** Tanteo con lo mío primero: "15-8". */
 export const miTanteo = (d: Desafio) =>

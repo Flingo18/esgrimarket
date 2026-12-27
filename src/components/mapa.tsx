@@ -1,5 +1,6 @@
 "use client";
 
+import { useTx } from "@/components/idioma";
 import { divIcon } from "leaflet";
 import { Circle, MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
 
@@ -61,6 +62,7 @@ export default function Mapa({
   zonas: ZonaMapa[];
   encuadre: Encuadre;
 }) {
+  const tx = useTx();
   return (
     <MapContainer
       center={[encuadre.centro.lat, encuadre.centro.lng]}
@@ -102,10 +104,10 @@ export default function Mapa({
               target="_blank"
               rel="noreferrer"
             >
-              <strong>Cómo llegar</strong>
+              <strong>{tx("Cómo llegar")}</strong>
             </a>
             <br />
-            <a href={`/salas/${s.id}/corregir`}>¿Falta un dato o está mal?</a>
+            <a href={`/salas/${s.id}/corregir`}>{tx("¿Falta un dato o está mal?")}</a>
           </Popup>
         </Marker>
       ))}
@@ -128,14 +130,14 @@ export default function Mapa({
             <strong>
               {z.publicaciones.length === 1
                 ? z.publicaciones[0].titulo
-                : `${z.publicaciones.length} publicaciones se entregan acá`}
+                : tx("{0} publicaciones se entregan acá", z.publicaciones.length)}
             </strong>
             <br />
-            Zona aproximada de entrega
+            {tx("Zona aproximada de entrega")}
             {z.publicaciones.length === 1 ? (
               <>
                 <br />
-                <a href={`/p/${z.publicaciones[0].id}`}>Ver publicación</a>
+                <a href={`/p/${z.publicaciones[0].id}`}>{tx("Ver publicación")}</a>
               </>
             ) : (
               // Una lista corta y con tope: el globo del mapa es chico y
@@ -147,7 +149,7 @@ export default function Mapa({
                   </li>
                 ))}
                 {z.publicaciones.length > 6 && (
-                  <li>y {z.publicaciones.length - 6} más</li>
+                  <li>{tx("y")} {z.publicaciones.length - 6} {tx("más")}</li>
                 )}
               </ul>
             )}

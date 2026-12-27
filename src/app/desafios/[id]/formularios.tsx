@@ -4,11 +4,11 @@ import { useState } from "react";
 import { FormAccion } from "@/components/desafios/form-accion";
 import { Boton, Campo, Casilla, Selector } from "@/components/desafios/ui";
 import { ETIQUETAS, MOTIVOS } from "@/lib/desafios/tipos";
-import { TEXTOS } from "@/lib/desafios/textos";
+import { useTextos } from "@/components/idioma";
 import { informar, resenar } from "../acciones";
 
 export function CamposResultado({ retador, desafiado, inicial }: { retador: string; desafiado: string; inicial?: Record<string, string> }) {
-  const t = TEXTOS.desafios.detalle;
+  const t = useTextos().desafios.detalle;
   const [v, setV] = useState<Record<string, string>>({ ganador: "", toques_retador: "", toques_desafiado: "", motivo: "toques", ...inicial });
   const campo = (k: string) => ({
     name: k,
@@ -35,7 +35,7 @@ export function CamposResultado({ retador, desafiado, inicial }: { retador: stri
 }
 
 export function FormResultado({ id, retador, desafiado, hoy }: { id: string; retador: string; desafiado: string; hoy: string }) {
-  const t = TEXTOS;
+  const t = useTextos();
   return (
     <div onReset={(e) => e.preventDefault()}>
       <FormAccion accion={informar.bind(null, id)}>
@@ -54,7 +54,7 @@ export function FormResultado({ id, retador, desafiado, hoy }: { id: string; ret
 }
 
 export function FormResena({ id }: { id: string }) {
-  const t = TEXTOS.desafios.detalle;
+  const t = useTextos().desafios.detalle;
   return (
     <FormAccion accion={resenar.bind(null, id)}>
       {({ pendiente }) => (

@@ -1,3 +1,4 @@
+import { traductor } from "@/lib/idioma/servidor";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -7,9 +8,13 @@ import { crearClienteServidor } from "@/lib/supabase/server";
 
 import { FormularioSala } from "./formulario";
 
-export const metadata: Metadata = { title: "Proponer una sala" };
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await traductor();
+  return { title: tx("Proponer una sala") };
+}
 
 export default async function PaginaProponerSala({ searchParams }: PageProps<"/salas/proponer">) {
+  const tx = await traductor();
   const { pais } = await searchParams;
   const supabase = await crearClienteServidor();
   const {
@@ -27,10 +32,9 @@ export default async function PaginaProponerSala({ searchParams }: PageProps<"/s
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
-      <h1 className="text-2xl font-semibold tracking-tight">Proponer una sala</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{tx("Proponer una sala")}</h1>
       <p className="mt-1 text-texto-suave">
-        ¿Falta tu club en el mapa? Cargalo acá. Lo revisamos antes de publicarlo,
-        para que no aparezcan direcciones equivocadas.
+        {tx("¿Falta tu club en el mapa? Cargalo acá. Lo revisamos antes de publicarlo, para que no aparezcan direcciones equivocadas.")}
       </p>
 
       {propias && propias.length > 0 && (
@@ -43,10 +47,10 @@ export default async function PaginaProponerSala({ searchParams }: PageProps<"/s
               <span>{s.nombre}</span>
               <span className="text-texto-suave shrink-0">
                 {s.situacion === "pendiente"
-                  ? "Esperando aprobación"
+                  ? tx("Esperando aprobación")
                   : s.situacion === "aprobada"
-                    ? "Publicada"
-                    : "No aprobada"}
+                    ? tx("Publicada")
+                    : tx("No aprobada")}
               </span>
             </li>
           ))}
@@ -59,7 +63,7 @@ export default async function PaginaProponerSala({ searchParams }: PageProps<"/s
 
       <p className="mt-8 text-sm text-texto-suave">
         <Link href="/mapa" className="text-acento underline">
-          Volver al mapa
+          {tx("Volver al mapa")}
         </Link>
       </p>
     </div>

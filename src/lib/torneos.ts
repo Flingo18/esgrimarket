@@ -1,3 +1,5 @@
+import { type Tx, txEs } from "./idioma/idioma";
+
 /**
  * Federaciones, en lista cerrada.
  *
@@ -59,10 +61,11 @@ const PUNTOS: Record<string, string> = {
 export function nombreOrganizador(
   federacion?: string | null,
   club?: string | null,
+  tx: Tx = txEs,
 ): string {
   if (club) return club;
-  if (federacion) return FEDERACION_CORTA[federacion] ?? federacion;
-  return "Sin organizador";
+  if (federacion) return tx(FEDERACION_CORTA[federacion] ?? federacion);
+  return tx("Sin organizador");
 }
 
 export function colorFederacion(f?: string | null): string {
@@ -95,9 +98,9 @@ export function aFecha(iso: string): Date {
   return new Date(anio, mes, dia);
 }
 
-export function mesDe(iso: string): string {
+export function mesDe(iso: string, tx: Tx = txEs): string {
   const { anio, mes } = partes(iso);
-  return `${MESES[mes]} de ${anio}`;
+  return tx("{0} de {1}", tx(MESES[mes]), anio);
 }
 
 export function claveMes(iso: string): string {
@@ -105,14 +108,15 @@ export function claveMes(iso: string): string {
 }
 
 /** "14 de marzo" o "24 de febrero al 1 de marzo". */
-export function rangoDeFechas(inicio: string, fin?: string | null): string {
+export function rangoDeFechas(inicio: string, fin?: string | null, tx: Tx = txEs): string {
   const i = partes(inicio);
-  if (!fin || fin === inicio) return `${i.dia} de ${MESES[i.mes]}`;
+  const mesI = tx(MESES[i.mes]);
+  if (!fin || fin === inicio) return tx("{0} de {1}", i.dia, mesI);
 
   const f = partes(fin);
   return i.mes === f.mes
-    ? `${i.dia} al ${f.dia} de ${MESES[i.mes]}`
-    : `${i.dia} de ${MESES[i.mes]} al ${f.dia} de ${MESES[f.mes]}`;
+    ? tx("{0} al {1} de {2}", i.dia, f.dia, mesI)
+    : tx("{0} de {1} al {2} de {3}", i.dia, mesI, f.dia, tx(MESES[f.mes]));
 }
 
 export function diasHasta(iso: string): number {
@@ -123,13 +127,13 @@ export function diasHasta(iso: string): number {
 }
 
 /** "hace 3 días", para que se vea qué tan fresca es la información. */
-export function haceCuanto(iso: string): string {
+export function haceCuanto(iso: string, tx: Tx = txEs): string {
   const dias = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
-  if (dias <= 0) return "hoy";
-  if (dias === 1) return "ayer";
-  if (dias < 30) return `hace ${dias} días`;
+  if (dias <= 0) return tx("hoy");
+  if (dias === 1) return tx("ayer");
+  if (dias < 30) return tx("hace {0} días", dias);
   const meses = Math.floor(dias / 30);
-  return meses === 1 ? "hace un mes" : `hace ${meses} meses`;
+  return meses === 1 ? tx("hace un mes") : tx("hace {0} meses", meses);
 }
 
 /* ─────────────────── Contacto para inscribirse ─────────────────── */
@@ -146,15 +150,15 @@ export type Contacto =
  * El campo es uno solo porque para quien carga el torneo también es uno solo:
  * "dónde anotarse". Pegue un link, un mail o un teléfono, la app resuelve.
  */
-export function interpretarContacto(valor?: string | null): Contacto {
+export function interpretarContacto(valor?: string | null, tx: Tx = txEs): Contacto {
   if (!valor) return null;
   const v = valor.trim();
 
   if (/^https?:\/\//i.test(v)) {
-    return { tipo: "link", href: v, texto: "Anotarse" };
+    return { tipo: "link", href: v, texto: tx("Anotarse") };
   }
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
-    return { tipo: "mail", href: `mailto:${v}`, texto: `Escribir a ${v}` };
+    return { tipo: "mail", href: `mailto:${v}`, texto: tx("Escribir a {0}", v) };
   }
 
   const digitos = v.replace(/\D/g, "");
@@ -175,7 +179,7 @@ export function interpretarContacto(valor?: string | null): Contacto {
     return {
       tipo: "whatsapp",
       href: `https://wa.me/549${d}`,
-      texto: `Escribir por WhatsApp al ${v}`,
+      texto: tx("Escribir por WhatsApp al {0}", v),
     };
   }
 
@@ -197,10 +201,10 @@ export type Categoria = {
  * Es sólo para explicar de qué se trata: cada torneo aclara en su circular
  * cómo se cuenta la edad ese año, así que acá no se valida nada con esto.
  */
-export function rangoEdad(desde: number | null, hasta: number | null): string {
-  if (desde !== null && hasta !== null) return `${desde} a ${hasta} años`;
-  if (desde !== null) return `${desde} años en adelante`;
-  if (hasta !== null) return `hasta ${hasta} años`;
+export function rangoEdad(desde: number | null, hasta: number | null, tx: Tx = txEs): string {
+  if (desde !== null && hasta !== null) return tx("{0} a {1} años", desde, hasta);
+  if (desde !== null) return tx("{0} años en adelante", desde);
+  if (hasta !== null) return tx("hasta {0} años", hasta);
   return "";
 }
 

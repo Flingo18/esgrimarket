@@ -2,14 +2,14 @@ import { FormAccion } from "@/components/desafios/form-accion";
 import { Boton, Chapa, Selector, Tarjeta, Vacio } from "@/components/desafios/ui";
 import { esUuid, leer, requerirCompetidor } from "@/lib/desafios/datos";
 import { elegir, MOTIVOS_REPORTE, type PerfilRival } from "@/lib/desafios/tipos";
-import { TEXTOS } from "@/lib/desafios/textos";
+import { textosActuales, traductor } from "@/lib/idioma/servidor";
 import { desafiar, reportar } from "../../acciones";
 import { ANCHO, TablaArmas } from "../../partes";
 
 /** Perfil de un rival. La base decide si esta persona lo puede ver. */
 export default async function FichaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ como?: string }> }) {
   const [{ id }, { como }] = await Promise.all([params, searchParams]);
-  const t = TEXTOS;
+  const [t, tx] = await Promise.all([textosActuales(), traductor()]);
   const [{ competidores }] = await Promise.all([requerirCompetidor()]);
   const td = t.desafios;
   const yo = elegir(competidores, como);
@@ -45,7 +45,7 @@ export default async function FichaPage({ params, searchParams }: { params: Prom
           <p className="text-sm text-texto-suave">{td.perfilRival.sinResenas}</p>
         ) : (
           <div className="flex flex-col gap-3 text-sm">
-            <p className="text-xl font-semibold tabular-nums">{td.perfilRival.estrellas(Number(p.estrellas).toLocaleString("es-AR"))}</p>
+            <p className="text-xl font-semibold tabular-nums">{td.perfilRival.estrellas(Number(p.estrellas).toLocaleString(tx.region))}</p>
             {Object.keys(p.etiquetas).length > 0 && (
               <ul className="flex flex-wrap gap-2">
                 {Object.entries(p.etiquetas).map(([e, n]) => (

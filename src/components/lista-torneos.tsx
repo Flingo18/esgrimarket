@@ -1,5 +1,6 @@
 "use client";
 
+import { useTx } from "@/components/idioma";
 import { useState } from "react";
 
 import { ModalTorneo, type TorneoDetalle } from "./modal-torneo";
@@ -19,12 +20,13 @@ const MES_CORTO = [
 
 /** El día, en grande, donde la figurita de un producto lleva la foto. */
 function Fecha({ inicio }: { inicio: string | null }) {
+  const tx = useTx();
   const caja =
     "grid size-20 shrink-0 content-center justify-items-center rounded-lg text-center sm:size-24";
   if (!inicio) {
     return (
       <span aria-hidden="true" className={`${caja} border-[3px] border-dashed border-borde text-sm text-texto-suave`}>
-        Sin fecha
+        {tx("Sin fecha")}
       </span>
     );
   }
@@ -34,7 +36,7 @@ function Fecha({ inicio }: { inicio: string | null }) {
       <span className="text-4xl sm:text-5xl font-black leading-none tracking-[-0.03em] tabular-nums">
         {dia}
       </span>
-      <span className="mt-1 font-bold leading-none">{MES_CORTO[mes]}</span>
+      <span className="mt-1 font-bold leading-none">{tx(MES_CORTO[mes])}</span>
     </span>
   );
 }
@@ -50,6 +52,7 @@ export function ListaTorneos({
   torneos: TorneoDetalle[];
   correcciones?: Map<string, CorreccionConCambios[]>;
 }) {
+  const tx = useTx();
   // Se guarda el id y no el torneo: después de avalar una corrección el
   // servidor devuelve datos nuevos, y una copia guardada en el estado
   // seguiría mostrando el aval que la persona acaba de dar como si no
@@ -78,17 +81,17 @@ export function ListaTorneos({
                   </span>
                   <span className="mt-1.5 block font-bold">
                     {t.fecha_inicio
-                      ? rangoDeFechas(t.fecha_inicio, t.fecha_fin)
-                      : "Fecha a confirmar"}
+                      ? rangoDeFechas(t.fecha_inicio, t.fecha_fin, tx)
+                      : tx("Fecha a confirmar")}
                   </span>
                   <span className="block text-sm text-texto-suave">
-                    {[nombreOrganizador(t.federacion, t.salas?.nombre), t.lugar]
+                    {[nombreOrganizador(t.federacion, t.salas?.nombre, tx), t.lugar]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
                   {t.armas && t.armas.length > 0 && (
                     <span className="mt-1 block text-sm">
-                      {t.armas.map((a) => ARMAS[a as keyof typeof ARMAS] ?? a).join(", ")}
+                      {t.armas.map((a) => tx(ARMAS[a as keyof typeof ARMAS] ?? a)).join(", ")}
                     </span>
                   )}
                   {t.categorias && t.categorias.length > 0 && (
@@ -103,17 +106,17 @@ export function ListaTorneos({
                       }`}
                     >
                       {dias < 0
-                        ? "Inscripción cerrada"
+                        ? tx("Inscripción cerrada")
                         : dias === 0
-                          ? "La inscripción cierra hoy"
-                          : `Cierra la inscripción en ${dias} ${dias === 1 ? "día" : "días"}`}
+                          ? tx("La inscripción cierra hoy")
+                          : tx("Cierra la inscripción en {0} {1}", dias, dias === 1 ? tx("día") : tx("días"))}
                     </span>
                   )}
                   {pendientes > 0 && (
                     <span className="mt-1.5 block text-sm font-bold text-enlace">
                       {pendientes === 1
-                        ? "1 corrección propuesta"
-                        : `${pendientes} correcciones propuestas`}
+                        ? tx("1 corrección propuesta")
+                        : tx("{0} correcciones propuestas", pendientes)}
                     </span>
                   )}
                 </span>

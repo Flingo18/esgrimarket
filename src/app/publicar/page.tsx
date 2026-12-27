@@ -1,3 +1,4 @@
+import { traductor } from "@/lib/idioma/servidor";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -6,9 +7,13 @@ import { crearClienteServidor } from "@/lib/supabase/server";
 
 import { FormularioPublicar } from "./formulario";
 
-export const metadata: Metadata = { title: "Publicar" };
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await traductor();
+  return { title: tx("Publicar") };
+}
 
 export default async function PaginaPublicar({ searchParams }: PageProps<"/publicar">) {
+  const tx = await traductor();
   const { categoria, tipo } = await searchParams;
   // Quien viene de un hueco del álbum ya dijo qué tiene.
   const pieza = piezaDesdeURL(categoria, tipo);
@@ -59,11 +64,11 @@ export default async function PaginaPublicar({ searchParams }: PageProps<"/publi
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
-      <h1 className="text-4xl font-black tracking-[-0.02em]">Publicar</h1>
+      <h1 className="text-4xl font-black tracking-[-0.02em]">{tx("Publicar")}</h1>
       <p className="mt-1 text-texto-suave">
-        Tenés {usadas} de {limite} publicaciones activas.
+        {tx("Tenés")} {usadas} {tx("de")} {limite} {tx("publicaciones activas.")}
         {usadas >= limite &&
-          " Marcá alguna como vendida para liberar lugar."}
+          tx(" Marcá alguna como vendida para liberar lugar.")}
       </p>
 
       <div className="mt-8">

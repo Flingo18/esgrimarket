@@ -1,3 +1,4 @@
+import { traductor } from "@/lib/idioma/servidor";
 import Link from "next/link";
 
 import { ARMAS, CATEGORIAS } from "@/lib/taxonomy";
@@ -65,22 +66,23 @@ function Opciones({
  * Todo queda en la URL, así se puede compartir "todos los sables zurdos" por
  * WhatsApp y funciona sin JavaScript.
  */
-export function Filtros({ valores }: { valores: Valores }) {
+export async function Filtros({ valores }: { valores: Valores }) {
+  const tx = await traductor();
   const hayMas = Boolean(valores.categoria || valores.zona || valores.orden);
 
   return (
     <div className="space-y-2.5">
       <Opciones
-        titulo="¿Qué arma tirás?"
+        titulo={tx("¿Qué arma tirás?")}
         clave="arma"
         valores={valores}
-        opciones={[["", "Todas"], ...Object.entries(ARMAS)]}
+        opciones={[["", tx("Todas")], ...Object.entries(ARMAS).map(([id, a]): [string, string] => [id, tx(a)])]}
       />
       <Opciones
-        titulo="¿Con qué mano?"
+        titulo={tx("¿Con qué mano?")}
         clave="mano"
         valores={valores}
-        opciones={[["", "Da igual"], ["diestro", "Diestro"], ["zurdo", "Zurdo"]]}
+        opciones={[["", tx("Da igual")], ["diestro", tx("Diestro")], ["zurdo", tx("Zurdo")]]}
       />
 
       {/* `key`: los campos no están controlados, y al entrar por otro enlace
@@ -94,75 +96,75 @@ export function Filtros({ valores }: { valores: Valores }) {
             type="search"
             name="q"
             defaultValue={valores.q ?? ""}
-            aria-label="Buscar equipamiento"
-            placeholder="Careta, guante, cable…"
+            aria-label={tx("Buscar equipamiento")}
+            placeholder={tx("Careta, guante, cable…")}
             className={`${CAMPO} flex-1 min-w-0`}
           />
           <button
             type="submit"
             className="min-h-11 rounded-xl bg-white text-tinta font-extrabold px-4 hover:bg-amarillo"
           >
-            Buscar
+            {tx("Buscar")}
           </button>
         </div>
 
         <details open={hayMas} className="group">
           <summary className="min-h-11 inline-flex items-center font-bold cursor-pointer underline decoration-2 underline-offset-4 [&::-webkit-details-marker]:hidden list-none">
-            <span className="group-open:hidden">Más filtros</span>
-            <span className="hidden group-open:inline">Menos filtros</span>
+            <span className="group-open:hidden">{tx("Más filtros")}</span>
+            <span className="hidden group-open:inline">{tx("Menos filtros")}</span>
           </summary>
 
           <div className="grid gap-2 pt-1">
             <select
               name="categoria"
-              aria-label="Categoría"
+              aria-label={tx("Categoría")}
               defaultValue={valores.categoria ?? ""}
               className={CAMPO}
             >
-              <option value="">Todas las categorías</option>
+              <option value="">{tx("Todas las categorías")}</option>
               {Object.entries(CATEGORIAS).map(([id, label]) => (
-                <option key={id} value={id}>{label}</option>
+                <option key={id} value={id}>{tx(label)}</option>
               ))}
             </select>
 
             <select
               name="zona"
-              aria-label="Zona"
+              aria-label={tx("Zona")}
               defaultValue={valores.zona ?? ""}
               className={CAMPO}
             >
-              <option value="">Cualquier zona</option>
+              <option value="">{tx("Cualquier zona")}</option>
               {/* Agrupado: sin esto son 27 opciones seguidas y encontrar la
                   propia provincia se vuelve una lectura larga. */}
-              <optgroup label="Buenos Aires">
+              <optgroup label={tx("Buenos Aires")}>
                 {ZONAS_AMBA.map(([id, z]) => (
-                  <option key={id} value={id}>{z.label}</option>
+                  <option key={id} value={id}>{tx(z.label)}</option>
                 ))}
               </optgroup>
-              <optgroup label="Resto del país">
+              <optgroup label={tx("Resto del país")}>
                 {ZONAS_PROVINCIAS.map(([id, z]) => (
-                  <option key={id} value={id}>{z.label}</option>
+                  <option key={id} value={id}>{tx(z.label)}</option>
                 ))}
               </optgroup>
             </select>
 
             <select
               name="orden"
-              aria-label="Ordenar por"
+              aria-label={tx("Ordenar por")}
               defaultValue={valores.orden ?? ""}
               className={CAMPO}
             >
-              <option value="">Primero lo básico</option>
-              <option value="reciente">Más recientes</option>
-              <option value="barato">Más baratos</option>
-              <option value="caro">Más caros</option>
+              <option value="">{tx("Primero lo básico")}</option>
+              <option value="reciente">{tx("Más recientes")}</option>
+              <option value="barato">{tx("Más baratos")}</option>
+              <option value="caro">{tx("Más caros")}</option>
             </select>
 
             <button
               type="submit"
               className="min-h-11 rounded-xl bg-white text-tinta font-extrabold hover:bg-amarillo"
             >
-              Aplicar filtros
+              {tx("Aplicar filtros")}
             </button>
           </div>
         </details>

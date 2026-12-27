@@ -1,9 +1,9 @@
-import { TEXTOS } from "@/lib/desafios/textos";
+import { textosActuales } from "@/lib/idioma/servidor";
 import { Reloj } from "./reloj";
 
 /** El reloj suelto: el mismo del desafío, sin guardar nada. */
 export default async function RelojPage() {
-  const t = TEXTOS.desafios.reloj;
+  const t = (await textosActuales()).desafios.reloj;
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-3 px-4 pt-4">
       <h1 className="sr-only">{t.titulo}</h1>

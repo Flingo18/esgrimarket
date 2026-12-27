@@ -1,5 +1,6 @@
 "use client";
 
+import { useTx } from "@/components/idioma";
 import { useEffect } from "react";
 
 import { avalarCorreccion } from "@/acciones/correcciones";
@@ -47,6 +48,7 @@ export function ModalTorneo({
   correcciones?: CorreccionConCambios[];
   alCerrar: () => void;
 }) {
+  const tx = useTx();
   useEffect(() => {
     if (!torneo) return;
     const alTecla = (e: KeyboardEvent) => {
@@ -64,7 +66,7 @@ export function ModalTorneo({
 
   if (!torneo) return null;
 
-  const contacto = interpretarContacto(torneo.contacto_inscripcion);
+  const contacto = interpretarContacto(torneo.contacto_inscripcion, tx);
   const dias = torneo.cierre_inscripcion ? diasHasta(torneo.cierre_inscripcion) : null;
   const sitio = torneo.federacion ? SITIO_FEDERACION[torneo.federacion] : undefined;
 
@@ -89,13 +91,13 @@ export function ModalTorneo({
               torneo.federacion,
             )}`}
           >
-            {nombreOrganizador(torneo.federacion, torneo.salas?.nombre)}
+            {nombreOrganizador(torneo.federacion, torneo.salas?.nombre, tx)}
           </span>
           <button
             type="button"
             onClick={alCerrar}
             className="-mr-2 -mt-2 grid size-11 shrink-0 place-items-center rounded-full text-2xl leading-none text-texto-suave hover:bg-fondo-sutil hover:text-texto"
-            aria-label="Cerrar"
+            aria-label={tx("Cerrar")}
           >
             ×
           </button>
@@ -105,7 +107,7 @@ export function ModalTorneo({
 
         {torneo.fecha_inicio && (
           <p className="mt-2 text-lg font-bold">
-            {rangoDeFechas(torneo.fecha_inicio, torneo.fecha_fin)}
+            {rangoDeFechas(torneo.fecha_inicio, torneo.fecha_fin, tx)}
           </p>
         )}
         {torneo.lugar && <p className="text-texto-suave">{torneo.lugar}</p>}
@@ -113,16 +115,16 @@ export function ModalTorneo({
         {dias !== null && (
           <p className={`mt-3 text-sm ${dias >= 0 && dias <= 10 ? "text-alerta" : "text-texto-suave"}`}>
             {dias < 0
-              ? "La inscripción ya cerró"
+              ? tx("La inscripción ya cerró")
               : dias === 0
-                ? "La inscripción cierra hoy"
-                : `Cierra la inscripción en ${dias} ${dias === 1 ? "día" : "días"}`}
+                ? tx("La inscripción cierra hoy")
+                : tx("Cierra la inscripción en {0} {1}", dias, dias === 1 ? tx("día") : tx("días"))}
           </p>
         )}
 
         {torneo.armas && torneo.armas.length > 0 && (
           <p className="mt-2 text-sm font-medium">
-            {torneo.armas.map((a) => ARMAS[a as keyof typeof ARMAS] ?? a).join(" · ")}
+            {torneo.armas.map((a) => tx(ARMAS[a as keyof typeof ARMAS] ?? a)).join(" · ")}
           </p>
         )}
 
@@ -146,7 +148,7 @@ export function ModalTorneo({
         )}
 
         <div className="mt-5">
-          <p className="font-bold mb-2">Dónde inscribirse</p>
+          <p className="font-bold mb-2">{tx("Dónde inscribirse")}</p>
           {contacto ? (
             <a
               href={contacto.href}
@@ -162,7 +164,7 @@ export function ModalTorneo({
             </a>
           ) : (
             <p className="text-sm text-texto-suave">
-              {torneo.contacto_inscripcion ?? "No hay datos de inscripción cargados."}
+              {torneo.contacto_inscripcion ?? tx("No hay datos de inscripción cargados.")}
             </p>
           )}
         </div>
@@ -171,12 +173,11 @@ export function ModalTorneo({
           <section className="mt-5 rounded-xl border border-acento/40 bg-acento-suave p-3">
             <p className="text-sm font-medium">
               {correcciones.length === 1
-                ? "Alguien propone corregir esta ficha"
-                : `${correcciones.length} correcciones propuestas`}
+                ? tx("Alguien propone corregir esta ficha")
+                : tx("{0} correcciones propuestas", correcciones.length)}
             </p>
             <p className="text-xs text-texto-suave mt-0.5">
-              Se aplican solas cuando junten los avales. Si sabés que está
-              bien, avalala.
+              {tx("Se aplican solas cuando junten los avales. Si sabés que está bien, avalala.")}
             </p>
 
             <ul className="mt-3 space-y-3">
@@ -203,7 +204,7 @@ export function ModalTorneo({
 
                   <div className="mt-2.5 flex flex-wrap items-center gap-3">
                     <span className="text-xs text-texto-suave">
-                      {c.avales} de {c.avales + c.faltan} avales
+                      {c.avales} {tx("de")} {c.avales + c.faltan} {tx("avales")}
                     </span>
 
                     {c.puedeAvalar ? (
@@ -213,18 +214,18 @@ export function ModalTorneo({
                           type="submit"
                           className="rounded-lg bg-acento text-acento-texto text-sm font-medium px-3 py-1.5 hover:opacity-90"
                         >
-                          Está bien, que se aplique
+                          {tx("Está bien, que se aplique")}
                         </button>
                       </form>
                     ) : (
                       <span className="text-xs text-texto-suave">
                         {c.esMia ? (
-                          "La propusiste vos"
+                          tx("La propusiste vos")
                         ) : c.yaAvale ? (
-                          "Ya la avalaste"
+                          tx("Ya la avalaste")
                         ) : (
                           <a href="/ingresar" className="text-acento underline">
-                            Ingresá para avalarla
+                            {tx("Ingresá para avalarla")}
                           </a>
                         )}
                       </span>
@@ -249,20 +250,20 @@ export function ModalTorneo({
               rel="noreferrer"
               className="block text-xs text-acento underline"
             >
-              Ver la página oficial de la federación
+              {tx("Ver la página oficial de la federación")}
             </a>
           )}
         </div>
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-texto-suave">
-            Información actualizada {haceCuanto(torneo.actualizado_en)}
+            {tx("Información actualizada")} {haceCuanto(torneo.actualizado_en, tx)}
           </p>
           <a
             href={`/torneos/${torneo.id}/corregir`}
             className="text-xs text-acento underline"
           >
-            ¿Falta un dato o está mal? Agregalo
+            {tx("¿Falta un dato o está mal? Agregalo")}
           </a>
         </div>
       </div>

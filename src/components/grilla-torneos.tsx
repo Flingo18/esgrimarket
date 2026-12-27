@@ -1,5 +1,6 @@
 "use client";
 
+import { useTx } from "@/components/idioma";
 import { useState } from "react";
 
 import { ModalTorneo, type TorneoDetalle } from "./modal-torneo";
@@ -20,6 +21,7 @@ export function GrillaTorneos({
   torneos: TorneoDetalle[];
   correcciones?: Map<string, CorreccionConCambios[]>;
 }) {
+  const tx = useTx();
   // El id y no el torneo: después de avalar una corrección el servidor manda
   // datos nuevos, y una copia guardada en el estado mostraría los viejos.
   const [abiertoId, setAbiertoId] = useState<string | null>(null);
@@ -45,16 +47,16 @@ export function GrillaTorneos({
                       t.federacion,
                     )}`}
                   >
-                    {nombreOrganizador(t.federacion, t.salas?.nombre)}
+                    {nombreOrganizador(t.federacion, t.salas?.nombre, tx)}
                   </span>
                   <span className="text-sm font-medium">
-                    {rangoDeFechas(t.fecha_inicio!, t.fecha_fin)}
+                    {rangoDeFechas(t.fecha_inicio!, t.fecha_fin, tx)}
                   </span>
                   {pendientes > 0 && (
                     <span className="text-xs rounded-md px-1.5 py-0.5 font-medium border border-acento text-acento">
                       {pendientes === 1
-                        ? "1 corrección propuesta"
-                        : `${pendientes} correcciones`}
+                        ? tx("1 corrección propuesta")
+                        : tx("{0} correcciones", pendientes)}
                     </span>
                   )}
                 </div>
@@ -75,8 +77,8 @@ export function GrillaTorneos({
                     }`}
                   >
                     {dias === 0
-                      ? "La inscripción cierra hoy"
-                      : `Cierra la inscripción en ${dias} ${dias === 1 ? "día" : "días"}`}
+                      ? tx("La inscripción cierra hoy")
+                      : tx("Cierra la inscripción en {0} {1}", dias, dias === 1 ? tx("día") : tx("días"))}
                   </p>
                 )}
               </button>

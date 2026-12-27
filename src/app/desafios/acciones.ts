@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { avisarAlRival, type TipoAviso } from "@/lib/desafios/avisar";
 import { escribir, esUuid, mensajeDeError, requerirUsuario, rpc } from "@/lib/desafios/datos";
 import { ARMAS, ETIQUETAS, MOTIVOS, MOTIVOS_REPORTE } from "@/lib/desafios/tipos";
-import { TEXTOS } from "@/lib/desafios/textos";
+import { textosActuales, traductor } from "@/lib/idioma/servidor";
 import { esPais, normalizarTelefono, PAIS_POR_DEFECTO } from "@/lib/whatsapp";
 import { falla, ok, type Resultado } from "@/lib/desafios/resultado";
 
@@ -25,7 +25,7 @@ const leerTelefono = (f: FormData) => {
 
 export async function registrar(_prev: Resultado, f: FormData): Promise<Resultado> {
   await requerirUsuario();
-  const t = TEXTOS;
+  const t = await textosActuales();
   const tr = t.desafios.registro;
   const menor = f.get("para") === "menor";
   const armas = listado(f, "armas", ARMAS);
@@ -37,7 +37,7 @@ export async function registrar(_prev: Resultado, f: FormData): Promise<Resultad
   if (!/^\d{4}-\d{2}-\d{2}$/.test(nacimiento)) campos.nacimiento = tr.faltaFecha;
   if (armas.length === 0) campos.armas = tr.faltaArma;
   if (menor && texto(f, "adulto").length < 2) campos.adulto = tr.faltaAdulto;
-  if (!telefono.ok) campos.telefono = telefono.error;
+  if (!telefono.ok) campos.telefono = (await traductor())(telefono.error);
   if (!f.get("acepta")) campos.acepta = tr.faltaAprobar;
   if (!telefono.ok || Object.keys(campos).length) return falla(t.comun.revisaDatos, campos);
 
@@ -57,12 +57,12 @@ export async function registrar(_prev: Resultado, f: FormData): Promise<Resultad
 }
 
 export async function guardarPerfil(id: string, _prev: Resultado, f: FormData): Promise<Resultado> {
-  const t = TEXTOS;
+  const t = await textosActuales();
   const armas = listado(f, "armas", ARMAS);
   const telefono = leerTelefono(f);
   const campos: Record<string, string> = {};
   if (armas.length === 0) campos.armas = t.desafios.registro.faltaArma;
-  if (!telefono.ok) campos.telefono = telefono.error;
+  if (!telefono.ok) campos.telefono = (await traductor())(telefono.error);
   if (!telefono.ok || Object.keys(campos).length) return falla(t.comun.revisaDatos, campos);
   const r = await escribir("editar_competidor", { p_id: id, p_armas: armas, ...leerSala(f), p_telefono: telefono.e164, p_telefono_visible: telefono.visible });
   if (r) return r;
@@ -74,7 +74,7 @@ export async function darDeBaja(id: string): Promise<Resultado> {
   const r = await escribir("baja_competidor", { p_id: id });
   if (r) return r;
   revalidatePath("/desafios", "layout");
-  return ok(TEXTOS.desafios.perfil.dadoDeBaja);
+  return ok((await textosActuales()).desafios.perfil.dadoDeBaja);
 }
 
 export async function desafiar(yo: string, rival: string, arma: string): Promise<Resultado> {
@@ -134,7 +134,7 @@ export async function informar(id: string, _prev: Resultado, f: FormData): Promi
 
 export async function resenar(id: string, _prev: Resultado, f: FormData): Promise<Resultado> {
   const estrellas = Number(f.get("estrellas"));
-  if (!(estrellas >= 1 && estrellas <= 5)) return falla(TEXTOS.desafios.detalle.faltaEstrellas);
+  if (!(estrellas >= 1 && estrellas <= 5)) return falla((await textosActuales()).desafios.detalle.faltaEstrellas);
   return sobre(id, "resenar_rival", { p_estrellas: estrellas, p_etiquetas: listado(f, "etiquetas", ETIQUETAS) });
 }
 
@@ -143,5 +143,5 @@ export async function reportar(yo: string, sobreId: string, _prev: Resultado, f:
   const r = await escribir("reportar_competidor", { p_yo: yo, p_id: sobreId, p_motivo: motivo });
   if (r) return r;
   revalidatePath("/desafios", "layout");
-  return ok(TEXTOS.desafios.perfilRival.reportado);
+  return ok((await textosActuales()).desafios.perfilRival.reportado);
 }

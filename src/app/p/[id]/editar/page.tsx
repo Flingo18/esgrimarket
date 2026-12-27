@@ -1,3 +1,4 @@
+import { traductor } from "@/lib/idioma/servidor";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -8,9 +9,13 @@ import {
   type PublicacionEditable,
 } from "@/app/publicar/formulario";
 
-export const metadata: Metadata = { title: "Editar publicación" };
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await traductor();
+  return { title: tx("Editar publicación") };
+}
 
 export default async function PaginaEditar({ params }: PageProps<"/p/[id]/editar">) {
+  const tx = await traductor();
   const { id } = await params;
   const supabase = await crearClienteServidor();
   const {
@@ -69,10 +74,10 @@ export default async function PaginaEditar({ params }: PageProps<"/p/[id]/editar
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
-      <h1 className="text-4xl font-black tracking-[-0.02em]">Editar publicación</h1>
+      <h1 className="text-4xl font-black tracking-[-0.02em]">{tx("Editar publicación")}</h1>
       <p className="mt-1 text-texto-suave">
         <Link href="/mis-publicaciones" className="text-acento underline">
-          Volver a mis publicaciones
+          {tx("Volver a mis publicaciones")}
         </Link>
       </p>
 

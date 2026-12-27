@@ -1,8 +1,12 @@
+import { traductor } from "@/lib/idioma/servidor";
 import type { Metadata } from "next";
 
 import { FormularioIngreso } from "./formulario";
 
-export const metadata: Metadata = { title: "Ingresar" };
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await traductor();
+  return { title: tx("Ingresar") };
+}
 
 const ERRORES: Record<string, string> = {
   link_invalido: "Ese link no es válido. Pedí uno nuevo.",
@@ -12,6 +16,7 @@ const ERRORES: Record<string, string> = {
 };
 
 export default async function PaginaIngresar({ searchParams }: PageProps<"/ingresar">) {
+  const tx = await traductor();
   const { error, next } = await searchParams;
   const mensaje = typeof error === "string" ? ERRORES[error] : undefined;
   // A dónde seguir después de entrar. Lo manda quien redirigió hasta acá, por
@@ -21,16 +26,16 @@ export default async function PaginaIngresar({ searchParams }: PageProps<"/ingre
 
   return (
     <div className="mx-auto max-w-md px-4 py-16">
-      <h1 className="text-2xl font-semibold tracking-tight">Ingresá a tu cuenta</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{tx("Ingresá a tu cuenta")}</h1>
       <p className="mt-2 text-texto-suave">
         {destino?.startsWith("/publicar")
-          ? "Para vender necesitás una cuenta. Publicar es gratis: entrás con un código que te mandamos por mail y seguís con tu publicación."
-          : "Te mandamos un código por mail. No hace falta contraseña."}
+          ? tx("Para vender necesitás una cuenta. Publicar es gratis: entrás con un código que te mandamos por mail y seguís con tu publicación.")
+          : tx("Te mandamos un código por mail. No hace falta contraseña.")}
       </p>
 
       {mensaje && (
         <p className="mt-6 rounded-lg border border-alerta/40 bg-alerta/10 px-3 py-2 text-sm text-alerta">
-          {mensaje}
+          {tx(mensaje)}
         </p>
       )}
 

@@ -1,9 +1,10 @@
 import { Tarjeta } from "@/components/desafios/ui";
 import type { FilaRanking, FilaRankingSalas } from "@/lib/desafios/tipos";
-import { TEXTOS } from "@/lib/desafios/textos";
+import { textosActuales, traductor } from "@/lib/idioma/servidor";
 
 /** Sin asaltos todavía, los tres del podio son huecos del álbum. */
-function PodioVacio({ texto }: { texto: string }) {
+async function PodioVacio({ texto }: { texto: string }) {
+  const [t, tx] = await Promise.all([textosActuales(), traductor()]);
   return (
     <div>
       <p className="text-xl font-extrabold leading-snug text-balance">{texto}</p>
@@ -13,8 +14,8 @@ function PodioVacio({ texto }: { texto: string }) {
             key={n}
             className="grid aspect-square max-h-52 w-full place-content-center justify-items-center rounded-2xl border-[3px] border-dashed border-album-linea bg-album-hondo"
           >
-            <span className="text-5xl sm:text-7xl font-black leading-none tracking-[-0.03em] tabular-nums">{n}º</span>
-            <span className="mt-2 font-bold">{TEXTOS.desafios.ranking.libre}</span>
+            <span className="text-5xl sm:text-7xl font-black leading-none tracking-[-0.03em] tabular-nums">{tx("{0}º", n)}</span>
+            <span className="mt-2 font-bold">{t.desafios.ranking.libre}</span>
           </li>
         ))}
       </ol>
@@ -26,8 +27,8 @@ const estiloPuesto = (posicion: number) =>
   `w-12 py-3 pr-3 pl-1 text-right ${posicion <= 3 ? "text-3xl font-black tracking-[-0.03em]" : "text-lg font-bold text-texto-suave"}`;
 
 /** Los puestos del ranking de esgrimistas. */
-export function TablaRanking({ filas }: { filas: FilaRanking[] }) {
-  const t = TEXTOS;
+export async function TablaRanking({ filas }: { filas: FilaRanking[] }) {
+  const t = await textosActuales();
   const td = t.desafios;
   const tr = td.ranking;
 
@@ -72,8 +73,8 @@ export function TablaRanking({ filas }: { filas: FilaRanking[] }) {
 }
 
 /** Los puestos del ranking de salas. */
-export function TablaSalas({ filas }: { filas: FilaRankingSalas[] }) {
-  const tr = TEXTOS.desafios.ranking;
+export async function TablaSalas({ filas }: { filas: FilaRankingSalas[] }) {
+  const tr = (await textosActuales()).desafios.ranking;
 
   if (filas.length === 0) return <PodioVacio texto={tr.salas.vacio} />;
 

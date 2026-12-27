@@ -4,7 +4,7 @@ import Link from "next/link";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
 import { buscarSalas, type SalaBuscable, salasDe } from "@/lib/desafios/buscar-salas";
-import { TEXTOS } from "@/lib/desafios/textos";
+import { useTextos, useTx } from "@/components/idioma";
 import { ZONAS, ZONAS_AMBA, ZONAS_PROVINCIAS, type ZonaId } from "@/lib/geo";
 import { LISTA_PAISES, nombrePais } from "@/lib/paises";
 
@@ -18,7 +18,8 @@ const CONTROL = "papel min-h-12 w-full min-w-0 rounded-xl border border-borde px
  * para que nadie quede registrado sin sala creyendo que la puso.
  */
 export function BuscadorSala({ salas, inicial }: { salas: SalaBuscable[]; inicial?: string | null }) {
-  const t = TEXTOS.desafios.registro;
+  const tx = useTx();
+  const t = useTextos().desafios.registro;
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const lista = useRef<HTMLUListElement>(null);
@@ -32,7 +33,7 @@ export function BuscadorSala({ salas, inicial }: { salas: SalaBuscable[]; inicia
   // Con una sala ya elegida, al abrir se ven todas y no solo esa.
   const delLugar = salasDe(salas, pais, provincia);
   const encontradas = buscarSalas(delLugar, elegida ? "" : texto);
-  const lugar = provincia ? ZONAS[provincia as ZonaId].label : nombrePais(pais);
+  const lugar = provincia ? tx(ZONAS[provincia as ZonaId].label) : tx(nombrePais(pais));
   const sinElegir = !elegida && texto.trim() !== "";
 
   useEffect(() => {
@@ -99,7 +100,7 @@ export function BuscadorSala({ salas, inicial }: { salas: SalaBuscable[]; inicia
           <select value={pais} onChange={(e) => mudar(e.target.value, "")} className={CONTROL}>
             {LISTA_PAISES.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.nombre}
+                {tx(p.nombre)}
               </option>
             ))}
           </select>
@@ -117,7 +118,7 @@ export function BuscadorSala({ salas, inicial }: { salas: SalaBuscable[]; inicia
                 <optgroup key={g.nombre} label={g.nombre}>
                   {g.zonas.map(([z, { label }]) => (
                     <option key={z} value={z}>
-                      {label}
+                      {tx(label)}
                     </option>
                   ))}
                 </optgroup>

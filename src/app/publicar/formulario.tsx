@@ -1,5 +1,6 @@
 "use client";
 
+import { Txt, useTx } from "@/components/idioma";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
@@ -48,7 +49,7 @@ const MapaSelector = dynamic(() => import("@/components/mapa-selector"), {
   ssr: false,
   loading: () => (
     <div className="h-72 w-full rounded-lg border border-borde bg-fondo-sutil grid place-items-center text-sm text-texto-suave">
-      Cargando el mapa…
+      <Txt>Cargando el mapa…</Txt>
     </div>
   ),
 });
@@ -69,10 +70,11 @@ function Campo({
   error?: string;
   children: React.ReactNode;
 }) {
+  const tx = useTx();
   const titulo = (
     <>
       {etiqueta}
-      {opcional && <span className="font-normal text-texto-suave"> (opcional)</span>}
+      {opcional && <span className="font-normal text-texto-suave"> {tx("(opcional)")}</span>}
     </>
   );
   const resto = (
@@ -81,7 +83,7 @@ function Campo({
       {ayuda && <p className="text-sm text-texto-suave mt-1.5">{ayuda}</p>}
       {error && (
         <p role="alert" className="text-sm font-medium text-alerta mt-1.5">
-          {error}
+          {tx(error)}
         </p>
       )}
     </>
@@ -164,6 +166,7 @@ export function FormularioPublicar({
   /** Zonas habituales del perfil: vienen marcadas de entrada. */
   zonasDelPerfil?: string[];
 }) {
+  const tx = useTx();
   const editando = Boolean(inicial);
   const [estado, accion, enviando] = useActionState(
     editando ? actualizarPublicacion : crearPublicacion,
@@ -251,7 +254,7 @@ export function FormularioPublicar({
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) {
-        setErrorFotos("Se cerró tu sesión. Volvé a ingresar para subir fotos.");
+        setErrorFotos(tx("Se cerró tu sesión. Volvé a ingresar para subir fotos."));
         return;
       }
 
@@ -283,11 +286,11 @@ export function FormularioPublicar({
           });
 
         // De a una: si falla la tercera, las dos primeras ya quedaron.
-        if (error) setErrorFotos("Alguna foto no se pudo subir. Probá de nuevo.");
+        if (error) setErrorFotos(tx("Alguna foto no se pudo subir. Probá de nuevo."));
         else setFotos((f) => [...f, ruta]);
       }
     } catch {
-      setErrorFotos("No pudimos leer esa foto. Probá con otra, o con una captura de pantalla.");
+      setErrorFotos(tx("No pudimos leer esa foto. Probá con otra, o con una captura de pantalla."));
     } finally {
       setSubiendo(false);
     }
@@ -301,7 +304,7 @@ export function FormularioPublicar({
   function pedirUbicacion() {
     setErrorUbicacion("");
     if (!navigator.geolocation) {
-      setErrorUbicacion("Tu navegador no permite compartir ubicación. Marcala en el mapa.");
+      setErrorUbicacion(tx("Tu navegador no permite compartir ubicación. Marcala en el mapa."));
       setMostrarMapa(true);
       return;
     }
@@ -321,11 +324,11 @@ export function FormularioPublicar({
         // lujo: un "no pudimos leer tu ubicación" deja a la persona sin
         // saber si tiene que tocar el navegador o el sistema operativo.
         const porCodigo: Record<number, string> = {
-          1: "Bloqueaste el permiso de ubicación para este sitio. Podés habilitarlo desde el candado en la barra de direcciones, o marcarla en el mapa.",
-          2: "Tu dispositivo no pudo determinar dónde estás. En una computadora suele pasar: marcala en el mapa.",
-          3: "Tardó demasiado en responder. Probá de nuevo o marcala en el mapa.",
+          1: tx("Bloqueaste el permiso de ubicación para este sitio. Podés habilitarlo desde el candado en la barra de direcciones, o marcarla en el mapa."),
+          2: tx("Tu dispositivo no pudo determinar dónde estás. En una computadora suele pasar: marcala en el mapa."),
+          3: tx("Tardó demasiado en responder. Probá de nuevo o marcala en el mapa."),
         };
-        setErrorUbicacion(porCodigo[err.code] ?? "No pudimos leer tu ubicación.");
+        setErrorUbicacion(porCodigo[err.code] ?? tx("No pudimos leer tu ubicación."));
         setMostrarMapa(true);
       },
       { enableHighAccuracy: false, timeout: 10_000, maximumAge: 60_000 },
@@ -341,8 +344,8 @@ export function FormularioPublicar({
       {/* ─────────── Fotos: es lo que ya tiene en la mano ─────────── */}
 
       <Campo
-        etiqueta="Fotos"
-        ayuda="Hasta 6. La primera es la que se ve en la portada."
+        etiqueta={tx("Fotos")}
+        ayuda={tx("Hasta 6. La primera es la que se ve en la portada.")}
         error={errorFotos || errorDe("fotos")}
       >
         <ul className="grid grid-cols-3 sm:grid-cols-4 gap-3">
@@ -351,7 +354,7 @@ export function FormularioPublicar({
               <div className="relative aspect-square overflow-hidden rounded-xl bg-figurita-foto">
                 <Image
                   src={urlFoto(f)}
-                  alt={`Foto ${i + 1}`}
+                  alt={tx("Foto {0}", i + 1)}
                   fill
                   unoptimized
                   className="object-cover"
@@ -364,10 +367,10 @@ export function FormularioPublicar({
                 <button
                   type="button"
                   onClick={() => quitarFoto(f)}
-                  aria-label={`Quitar foto ${i + 1}`}
+                  aria-label={tx("Quitar foto {0}", i + 1)}
                   className="min-h-11 w-full text-sm font-medium underline underline-offset-4 hover:text-alerta"
                 >
-                  Quitar
+                  {tx("Quitar")}
                 </button>
               )}
             </li>
@@ -394,7 +397,7 @@ export function FormularioPublicar({
                   className="sr-only"
                 />
                 <span aria-live="polite" className="px-2">
-                  {subiendo ? "Subiendo…" : fotos.length === 0 ? "Agregar fotos" : "Agregar otra"}
+                  {subiendo ? tx("Subiendo…") : fotos.length === 0 ? tx("Agregar fotos") : tx("Agregar otra")}
                 </span>
               </label>
             </li>
@@ -404,7 +407,7 @@ export function FormularioPublicar({
 
       {/* ─────────── Qué es ─────────── */}
 
-      <Campo etiqueta="¿Qué es?" para="que" error={errorDe("categoria") ?? errorDe("tipo")}>
+      <Campo etiqueta={tx("¿Qué es?")} para="que" error={errorDe("categoria") ?? errorDe("tipo")}>
         {/* Una sola lista: la categoría sale de lo que se elige, y preguntarla
             aparte obligaba a adivinar en cuál va un guante. */}
         <select
@@ -415,11 +418,11 @@ export function FormularioPublicar({
           onChange={(e) => elegirQue(e.target.value)}
           className={CAMPO}
         >
-          <option value="">Elegí…</option>
+          <option value="">{tx("Elegí…")}</option>
           {Object.entries(CATEGORIAS).map(([c, label]) => (
-            <optgroup key={c} label={label}>
+            <optgroup key={c} label={tx(label)}>
               {Object.entries(TIPOS_POR_CATEGORIA[c as Categoria]).map(([t, m]) => (
-                <option key={t} value={`${c}/${t}`}>{m.label}</option>
+                <option key={t} value={`${c}/${t}`}>{tx(m.label)}</option>
               ))}
             </optgroup>
           ))}
@@ -433,8 +436,8 @@ export function FormularioPublicar({
             <input type="hidden" name="armas" value={armasPosibles[0]} />
           ) : (
             <Campo
-              etiqueta="¿Para qué arma sirve?"
-              ayuda="Si sirve para todas, dejalas marcadas."
+              etiqueta={tx("¿Para qué arma sirve?")}
+              ayuda={tx("Si sirve para todas, dejalas marcadas.")}
               error={errorDe("armas")}
             >
               <div className="flex flex-wrap gap-2">
@@ -453,7 +456,7 @@ export function FormularioPublicar({
                       )
                     }
                   >
-                    {ARMAS[a as Arma]}
+                    {tx(ARMAS[a as Arma])}
                   </Opcion>
                 ))}
               </div>
@@ -461,11 +464,11 @@ export function FormularioPublicar({
           )}
 
           {meta.electricidad === "segun" && (
-            <Campo key={`electrica-${que}`} etiqueta="¿Es eléctrica?">
+            <Campo key={`electrica-${que}`} etiqueta={tx("¿Es eléctrica?")}>
               <div className="flex flex-wrap gap-2">
                 {[
-                  ["si", "Sí"],
-                  ["no", "No"],
+                  ["si", tx("Sí")],
+                  ["no", tx("No")],
                 ].map(([v, l]) => (
                   <Opcion
                     key={v}
@@ -477,7 +480,7 @@ export function FormularioPublicar({
                       inicial?.es_electrica != null && (v === "si") === inicial.es_electrica
                     }
                   >
-                    {l}
+                    {tx(l)}
                   </Opcion>
                 ))}
               </div>
@@ -485,7 +488,7 @@ export function FormularioPublicar({
           )}
 
           {meta.talle && (
-            <Campo etiqueta={meta.talle === "cable" ? "Largo" : "Talle"} para="talle">
+            <Campo etiqueta={meta.talle === "cable" ? (tx.idioma === "en" ? "Length" : "Largo") : tx("Talle")} para="talle">
               <select
                 id="talle"
                 name="talle"
@@ -493,21 +496,21 @@ export function FormularioPublicar({
                 onChange={(e) => setTalle(e.target.value)}
                 className={CAMPO}
               >
-                <option value="">No sé</option>
+                <option value="">{tx("No sé")}</option>
                 {/* Hay publicaciones con talles de otra escala ("152"): sin
                     esta opción, editarlas se los borraba. */}
                 {talle && !(ESCALAS_TALLE[meta.talle] as readonly string[]).includes(talle) && (
                   <option value={talle}>{talle}</option>
                 )}
                 {ESCALAS_TALLE[meta.talle].map((t) => (
-                  <option key={t} value={t}>{t}</option>
+                  <option key={t} value={t}>{tx(t)}</option>
                 ))}
               </select>
             </Campo>
           )}
 
           {meta.mano && (
-            <Campo etiqueta="¿Para qué mano?">
+            <Campo etiqueta={tx("¿Para qué mano?")}>
               <div className="flex flex-wrap gap-2">
                 {Object.keys(MANOS).map((id) => (
                   <Opcion
@@ -519,7 +522,7 @@ export function FormularioPublicar({
                     checked={mano === id}
                     onChange={() => setMano(id)}
                   >
-                    {id === "indistinto" ? "Las dos" : MANOS[id as keyof typeof MANOS]}
+                    {id === "indistinto" ? tx("Las dos") : tx(MANOS[id as keyof typeof MANOS])}
                   </Opcion>
                 ))}
               </div>
@@ -527,11 +530,11 @@ export function FormularioPublicar({
           )}
 
           <Campo
-            etiqueta="Título"
+            etiqueta={tx("Título")}
             para="titulo"
             ayuda={
               tituloPropio === null && automatico
-                ? "Lo armamos con lo que elegiste. Podés cambiarlo."
+                ? tx("Lo armamos con lo que elegiste. Podés cambiarlo.")
                 : undefined
             }
             error={errorDe("titulo")}
@@ -545,7 +548,7 @@ export function FormularioPublicar({
               value={tituloPropio ?? automatico}
               onChange={(e) => setTituloPropio(e.target.value)}
               onBlur={() => !tituloPropio?.trim() && setTituloPropio(null)}
-              placeholder="Contá en pocas palabras qué es"
+              placeholder={tx("Contá en pocas palabras qué es")}
               className={CAMPO}
             />
           </Campo>
@@ -554,7 +557,7 @@ export function FormularioPublicar({
 
       {/* ─────────── Estado y precio ─────────── */}
 
-      <Campo etiqueta="Estado" error={errorDe("estado")}>
+      <Campo etiqueta={tx("Estado")} error={errorDe("estado")}>
         <div className="flex flex-wrap gap-2">
           {Object.entries(ESTADOS).map(([id, l]) => (
             <Opcion
@@ -565,32 +568,32 @@ export function FormularioPublicar({
               required
               defaultChecked={inicial?.estado === id}
             >
-              {l}
+              {tx(l)}
             </Opcion>
           ))}
         </div>
       </Campo>
 
       <Campo
-        etiqueta="Precio"
+        etiqueta={tx("Precio")}
         para="monto"
         ayuda={
           monto
-            ? `Se publica a ${moneda === "USD" ? formatearUSD(Number(monto)) : formatearARS(Number(monto))}. También se muestra en ${moneda === "USD" ? "pesos" : "dólares"}, al blue del día.`
-            : "Se muestra en pesos y en dólares, al blue del día."
+            ? tx("Se publica a {0}. También se muestra en {1}, al blue del día.", moneda === "USD" ? formatearUSD(Number(monto), tx.region) : formatearARS(Number(monto), tx.region), moneda === "USD" ? tx("pesos") : tx("dólares"))
+            : tx("Se muestra en pesos y en dólares, al blue del día.")
         }
         error={errorDe("monto")}
       >
         <div className="flex gap-2">
           <select
             name="moneda_base"
-            aria-label="Moneda"
+            aria-label={tx("Moneda")}
             className={`${CAMPO} w-32! shrink-0`}
             value={moneda}
             onChange={(e) => setMoneda(e.target.value)}
           >
             {Object.entries(MONEDAS).map(([id, l]) => (
-              <option key={id} value={id}>{l}</option>
+              <option key={id} value={id}>{tx(l)}</option>
             ))}
           </select>
           <input
@@ -613,10 +616,10 @@ export function FormularioPublicar({
       */}
       {puedeCargarStock && (
         <Campo
-          etiqueta="Unidades disponibles"
+          etiqueta={tx("Unidades disponibles")}
           para="unidades"
           error={errorDe("unidades")}
-          ayuda="Cuántas tenés de este mismo artículo."
+          ayuda={tx("Cuántas tenés de este mismo artículo.")}
         >
           <input
             id="unidades"
@@ -631,12 +634,12 @@ export function FormularioPublicar({
       )}
 
       <Campo
-        etiqueta="¿Dónde lo entregás?"
+        etiqueta={tx("¿Dónde lo entregás?")}
         error={errorDe("zonas")}
         ayuda={
           zonasDelPerfil.length > 0 && !inicial
-            ? "Vienen marcadas las de tu perfil. Podés recortarlas para esta publicación."
-            : "Podés marcar más de una."
+            ? tx("Vienen marcadas las de tu perfil. Podés recortarlas para esta publicación.")
+            : tx("Podés marcar más de una.")
         }
       >
         <SelectorZonas nombre="zonas" seleccionadas={zonas} alCambiar={setZonas} />
@@ -649,26 +652,26 @@ export function FormularioPublicar({
       */}
       {telefonoGuardado ? (
         <div className="rounded-lg border border-borde bg-fondo-sutil px-4 py-3 text-sm">
-          Te van a contactar al <strong>{telefonoGuardado}</strong>.{" "}
+          {tx("Te van a contactar al")} <strong>{telefonoGuardado}</strong>.{" "}
           <a href="/cuenta" className="text-acento underline">
-            Cambiar
+            {tx("Cambiar")}
           </a>
         </div>
       ) : (
         <Campo
-          etiqueta="Tu WhatsApp"
+          etiqueta={tx("Tu WhatsApp")}
           error={errorDe("telefono")}
-          ayuda="Se guarda en tu perfil y se usa en todas tus publicaciones. No se muestra en la página: aparece detrás de un botón."
+          ayuda={tx("Se guarda en tu perfil y se usa en todas tus publicaciones. No se muestra en la página: aparece detrás de un botón.")}
         >
           <CampoTelefono requerido className={CAMPO} />
         </Campo>
       )}
 
       <Campo
-        etiqueta="Descripción"
+        etiqueta={tx("Descripción")}
         para="descripcion"
         opcional
-        ayuda="El uso que tuvo, si tiene algún detalle, por qué lo vendés."
+        ayuda={tx("El uso que tuvo, si tiene algún detalle, por qué lo vendés.")}
       >
         <textarea
           id="descripcion"
@@ -692,13 +695,13 @@ export function FormularioPublicar({
         className="rounded-2xl bg-fondo-sutil"
       >
         <summary className="min-h-14 px-4 py-3 cursor-pointer font-bold">
-          Agregar más datos
-          <span className="font-normal text-texto-suave"> (opcional)</span>
+          {tx("Agregar más datos")}
+          <span className="font-normal text-texto-suave"> {tx("(opcional)")}</span>
         </summary>
 
         <div className="space-y-8 px-4 pt-3 pb-6">
           <div className="grid grid-cols-2 gap-4">
-            <Campo etiqueta="Marca" para="marca">
+            <Campo etiqueta={tx("Marca")} para="marca">
               <input
                 id="marca"
                 name="marca"
@@ -714,7 +717,7 @@ export function FormularioPublicar({
               </datalist>
             </Campo>
 
-            <Campo etiqueta="Año" para="anio" error={errorDe("anio")}>
+            <Campo etiqueta={tx("Año")} para="anio" error={errorDe("anio")}>
               <input
                 id="anio"
                 name="anio"
@@ -728,16 +731,16 @@ export function FormularioPublicar({
           </div>
 
           {meta && (TIPOS_CON_EMPUNADURA as readonly string[]).includes(tipo) && (
-            <Campo etiqueta="Empuñadura" para="empunadura">
+            <Campo etiqueta={tx("Empuñadura")} para="empunadura">
               <select
                 id="empunadura"
                 name="empunadura"
                 className={CAMPO}
                 defaultValue={inicial?.empunadura ?? ""}
               >
-                <option value="">No sé</option>
+                <option value="">{tx("No sé")}</option>
                 {Object.entries(EMPUNADURAS).map(([id, l]) => (
-                  <option key={id} value={id}>{l}</option>
+                  <option key={id} value={id}>{tx(l)}</option>
                 ))}
               </select>
             </Campo>
@@ -745,9 +748,9 @@ export function FormularioPublicar({
 
           {meta?.proteccion && (
             <Campo
-              etiqueta="Nivel de protección"
+              etiqueta={tx("Nivel de protección")}
               para="nivel_proteccion"
-              ayuda="Está en la etiqueta cosida por dentro."
+              ayuda={tx("Está en la etiqueta cosida por dentro.")}
             >
               <select
                 id="nivel_proteccion"
@@ -756,21 +759,21 @@ export function FormularioPublicar({
                 defaultValue={inicial?.nivel_proteccion ?? "no_aplica"}
               >
                 {Object.entries(NIVELES_PROTECCION).map(([id, l]) => (
-                  <option key={id} value={id}>{l}</option>
+                  <option key={id} value={id}>{tx(l)}</option>
                 ))}
               </select>
             </Campo>
           )}
 
           {zonas.includes("caba") && (
-            <Campo etiqueta="Barrio de CABA" para="barrio">
+            <Campo etiqueta={tx("Barrio de CABA")} para="barrio">
               <select
                 id="barrio"
                 name="barrio"
                 className={CAMPO}
                 defaultValue={inicial?.barrio ?? ""}
               >
-                <option value="">Sin especificar</option>
+                <option value="">{tx("Sin especificar")}</option>
                 {ZONAS.caba.barrios.map((b) => (
                   <option key={b} value={b}>{b}</option>
                 ))}
@@ -780,9 +783,9 @@ export function FormularioPublicar({
 
           {salas.length > 0 && (
             <Campo
-              etiqueta="¿Lo llevás a alguna sala?"
+              etiqueta={tx("¿Lo llevás a alguna sala?")}
               para="sala_entrega_id"
-              ayuda="Es la forma más cómoda de entregar: se lo das en el entrenamiento."
+              ayuda={tx("Es la forma más cómoda de entregar: se lo das en el entrenamiento.")}
             >
               <select
                 id="sala_entrega_id"
@@ -790,7 +793,7 @@ export function FormularioPublicar({
                 className={CAMPO}
                 defaultValue={inicial?.sala_entrega_id ?? ""}
               >
-                <option value="">No, coordino por WhatsApp</option>
+                <option value="">{tx("No, coordino por WhatsApp")}</option>
                 {salas.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.nombre}
@@ -802,8 +805,8 @@ export function FormularioPublicar({
           )}
 
           <Campo
-            etiqueta="Ubicación aproximada en el mapa"
-            ayuda={`Se muestra un círculo de ${RADIO_DISPLAY_M} m, nunca tu dirección exacta.`}
+            etiqueta={tx("Ubicación aproximada en el mapa")}
+            ayuda={tx("Se muestra un círculo de {0} m, nunca tu dirección exacta.", RADIO_DISPLAY_M)}
           >
             <div className="flex flex-wrap gap-2">
               <button
@@ -811,14 +814,14 @@ export function FormularioPublicar({
                 onClick={pedirUbicacion}
                 className="min-h-11 rounded-full border border-texto-suave/50 px-4 text-sm font-medium hover:border-acento"
               >
-                Usar mi ubicación actual
+                {tx("Usar mi ubicación actual")}
               </button>
               <button
                 type="button"
                 onClick={() => setMostrarMapa((v) => !v)}
                 className="min-h-11 rounded-full border border-texto-suave/50 px-4 text-sm font-medium hover:border-acento"
               >
-                {mostrarMapa ? "Ocultar el mapa" : "Marcar en el mapa"}
+                {mostrarMapa ? tx("Ocultar el mapa") : tx("Marcar en el mapa")}
               </button>
               {ubicacion && (
                 <button
@@ -829,7 +832,7 @@ export function FormularioPublicar({
                   }}
                   className="min-h-11 rounded-full border border-texto-suave/50 px-4 text-sm font-medium text-texto-suave hover:border-alerta hover:text-alerta"
                 >
-                  Quitar
+                  {tx("Quitar")}
                 </button>
               )}
             </div>
@@ -840,7 +843,7 @@ export function FormularioPublicar({
 
             {ubicacion && (
               <p className="text-sm text-precio mt-2">
-                Listo. Se va a mostrar una zona aproximada, corrida al azar.
+                {tx("Listo. Se va a mostrar una zona aproximada, corrida al azar.")}
               </p>
             )}
 
@@ -854,8 +857,7 @@ export function FormularioPublicar({
                   }}
                 />
                 <p className="text-xs text-texto-suave mt-1">
-                  Tocá el mapa donde se retira. No hace falta precisión: lo que se
-                  publica es el círculo, no el punto.
+                  {tx("Tocá el mapa donde se retira. No hace falta precisión: lo que se publica es el círculo, no el punto.")}
                 </p>
               </div>
             )}
@@ -874,13 +876,13 @@ export function FormularioPublicar({
           */}
           {esAdmin && (
             <Campo
-              etiqueta="Link de contacto (sólo admin)"
+              etiqueta={tx("Link de contacto (sólo admin)")}
               para="url_contacto"
               error={errorDe("url_contacto")}
               ayuda={
-                `Si lo completás, el botón deja de abrir WhatsApp y lleva a este link. ` +
-                `Para lo que se encarga por formulario. Vacío = WhatsApp. ` +
-                `Dominios habilitados: ${hostsPermitidos().join(", ")}.`
+                tx("Si lo completás, el botón deja de abrir WhatsApp y lleva a este link. ") +
+                tx("Para lo que se encarga por formulario. Vacío = WhatsApp. ") +
+                tx("Dominios habilitados: {0}.", hostsPermitidos().join(", "))
               }
             >
               <input
@@ -901,7 +903,7 @@ export function FormularioPublicar({
       {/* Si el error es de un campo, ya se muestra al lado de ese campo. */}
       {estado.error && !estado.campo && (
         <p role="alert" className="rounded-xl border border-alerta/40 bg-alerta/10 px-4 py-3 text-alerta">
-          {estado.error}
+          {tx(estado.error)}
         </p>
       )}
 
@@ -912,13 +914,13 @@ export function FormularioPublicar({
       >
         {enviando
           ? editando
-            ? "Guardando…"
-            : "Publicando…"
+            ? tx("Guardando…")
+            : tx("Publicando…")
           : editando
-            ? "Guardar cambios"
+            ? tx("Guardar cambios")
             : fotos.length === 0
-              ? "Subí una foto para publicar"
-              : "Publicar"}
+              ? tx("Subí una foto para publicar")
+              : tx("Publicar")}
       </button>
     </form>
   );

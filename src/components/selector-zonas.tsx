@@ -1,5 +1,6 @@
 "use client";
 
+import { useTx } from "@/components/idioma";
 import { useState } from "react";
 
 import { ZONAS_AMBA, ZONAS_PROVINCIAS } from "@/lib/geo";
@@ -21,6 +22,7 @@ export function SelectorZonas({
   seleccionadas: string[];
   alCambiar: (zonas: string[]) => void;
 }) {
+  const tx = useTx();
   const hayProvinciaElegida = ZONAS_PROVINCIAS.some(([id]) =>
     seleccionadas.includes(id),
   );
@@ -49,7 +51,7 @@ export function SelectorZonas({
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2">
         {ZONAS_AMBA.map(([id, z]) => (
-          <Casilla key={id} id={id} label={z.label} />
+          <Casilla key={id} id={id} label={tx(z.label)} />
         ))}
       </div>
 
@@ -59,14 +61,14 @@ export function SelectorZonas({
           onClick={() => setVerTodo(true)}
           className="text-sm text-acento underline"
         >
-          ¿Estás en otra provincia?
+          {tx("¿Estás en otra provincia?")}
         </button>
       ) : (
         <div className="rounded-lg border border-borde p-3">
-          <p className="text-xs text-texto-suave mb-2">Resto del país</p>
+          <p className="text-xs text-texto-suave mb-2">{tx("Resto del país")}</p>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {ZONAS_PROVINCIAS.map(([id, z]) => (
-              <Casilla key={id} id={id} label={z.label} />
+              <Casilla key={id} id={id} label={tx(z.label)} />
             ))}
           </div>
         </div>

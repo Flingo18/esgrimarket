@@ -1,24 +1,28 @@
+import { traductor } from "@/lib/idioma/servidor";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Boton, estiloBoton, estiloFiltro, Selector } from "@/components/desafios/ui";
 import { esUuid, leer, listaSalas, opcionesDeSala, usuarioActual } from "@/lib/desafios/datos";
 import { ARMAS, esArma, type FilaRanking, type FilaRankingSalas } from "@/lib/desafios/tipos";
-import { TEXTOS } from "@/lib/desafios/textos";
+import { textosActuales } from "@/lib/idioma/servidor";
 import { Niveles } from "./niveles";
 import { TablaRanking, TablaSalas } from "./tabla";
 
-export const metadata: Metadata = {
-  title: "Ranking y desafíos de esgrima",
-  description: "El ranking de los asaltos entre esgrimistas de todas las salas. Registrate, desafiá a alguien de tu arma y sumá puntos.",
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await traductor();
+  return {
+  title: tx("Ranking y desafíos de esgrima"),
+  description: tx("El ranking de los asaltos entre esgrimistas de todas las salas. Registrate, desafiá a alguien de tu arma y sumá puntos."),
   alternates: { canonical: "/desafios/ranking" },
   openGraph: { url: "/desafios/ranking" },
 };
+}
 
 /** Público: se ve sin cuenta. La base ya devuelve solo lo que se puede publicar. */
 export default async function RankingPage({ searchParams }: { searchParams: Promise<{ arma?: string; sala?: string; ver?: string }> }) {
   const s = await searchParams;
   const arma = esArma(s.arma) ? s.arma : null;
-  const t = TEXTOS;
+  const t = await textosActuales();
   const porSalas = s.ver === "salas";
   const sala = !porSalas && esUuid(s.sala) ? s.sala : "";
   const [tabla, salas, user] = await Promise.all([

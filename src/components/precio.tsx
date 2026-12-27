@@ -1,3 +1,4 @@
+import { traductor } from "@/lib/idioma/servidor";
 import {
   convertirPrecio,
   formatearARS,
@@ -12,7 +13,7 @@ import type { Moneda } from "@/lib/taxonomy";
  * Si no hay cotización disponible, muestra sólo la original en vez de
  * inventar una conversión.
  */
-export function Precio({
+export async function Precio({
   monto,
   monedaBase,
   cotizacion,
@@ -23,15 +24,16 @@ export function Precio({
   cotizacion: Cotizacion | null;
   grande?: boolean;
 }) {
+  const tx = await traductor();
   const p = convertirPrecio(monto, monedaBase as Moneda, cotizacion);
-  const principal = p.monedaBase === "USD" ? formatearUSD(p.usd!) : formatearARS(p.ars!);
+  const principal = p.monedaBase === "USD" ? formatearUSD(p.usd!, tx.region) : formatearARS(p.ars!, tx.region);
   const secundario =
     p.monedaBase === "USD"
       ? p.ars !== null
-        ? formatearARS(p.ars)
+        ? formatearARS(p.ars, tx.region)
         : null
       : p.usd !== null
-        ? formatearUSD(p.usd)
+        ? formatearUSD(p.usd, tx.region)
         : null;
 
   return (
@@ -42,7 +44,7 @@ export function Precio({
       {secundario && (
         <div className={`text-texto-suave ${grande ? "text-sm mt-1" : "text-xs"}`}>
           ≈ {secundario}
-          {grande && p.cotizacion ? ` · ${leyendaCotizacion(p.cotizacion)}` : ""}
+          {grande && p.cotizacion ? ` · ${leyendaCotizacion(p.cotizacion, tx)}` : ""}
         </div>
       )}
     </div>

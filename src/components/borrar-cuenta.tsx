@@ -1,5 +1,6 @@
 "use client";
 
+import { useTx } from "@/components/idioma";
 import { useActionState, useState } from "react";
 
 import { borrarCuenta } from "@/acciones/cuenta";
@@ -11,6 +12,7 @@ import { borrarCuenta } from "@/acciones/cuenta";
  * lleva las publicaciones y las fotos, y no hay forma de recuperarlas.
  */
 export function BorrarCuenta({ publicaciones }: { publicaciones: number }) {
+  const tx = useTx();
   const [estado, accion, borrando] = useActionState(borrarCuenta, {});
   const [abierto, setAbierto] = useState(false);
 
@@ -21,7 +23,7 @@ export function BorrarCuenta({ publicaciones }: { publicaciones: number }) {
         onClick={() => setAbierto(true)}
         className="text-sm text-texto-suave underline hover:text-alerta"
       >
-        Borrar mi cuenta
+        {tx("Borrar mi cuenta")}
       </button>
     );
   }
@@ -31,7 +33,7 @@ export function BorrarCuenta({ publicaciones }: { publicaciones: number }) {
       action={accion}
       className="rounded-xl border border-alerta/40 bg-alerta/5 p-4 space-y-3"
     >
-      <p className="font-medium text-alerta">Borrar la cuenta es definitivo</p>
+      <p className="font-medium text-alerta">{tx("Borrar la cuenta es definitivo")}</p>
 
       <ul className="text-sm text-texto-suave list-disc pl-5 space-y-1">
         {/* El número es el TOTAL, no las activas: el borrado se lleva también
@@ -40,18 +42,17 @@ export function BorrarCuenta({ publicaciones }: { publicaciones: number }) {
             recuperarlas. Quien lea "0" tiene que poder confiar en el 0. */}
         {publicaciones > 0 && (
           <li>
-            Se borran tus {publicaciones}{" "}
-            {publicaciones === 1 ? "publicación" : "publicaciones"} y sus
-            fotos: todas, incluidas las vendidas y las vencidas.
+            {tx("Se borran tus")} {publicaciones}{" "}
+            {publicaciones === 1 ? tx("publicación") : tx("publicaciones")} {tx("y sus fotos: todas, incluidas las vendidas y las vencidas.")}
           </li>
         )}
-        <li>Se borran tu mail, tu teléfono y tus zonas de entrega.</li>
-        <li>No se puede deshacer. Si volvés, empezás de cero.</li>
+        <li>{tx("Se borran tu mail, tu teléfono y tus zonas de entrega.")}</li>
+        <li>{tx("No se puede deshacer. Si volvés, empezás de cero.")}</li>
       </ul>
 
       <div>
         <label htmlFor="confirmacion" className="block text-sm mb-1.5">
-          Escribí <strong>BORRAR</strong> para confirmar
+          {tx("Escribí")} <strong>BORRAR</strong> {tx("para confirmar")}
         </label>
         <input
           id="confirmacion"
@@ -61,7 +62,7 @@ export function BorrarCuenta({ publicaciones }: { publicaciones: number }) {
         />
       </div>
 
-      {estado.error && <p className="text-sm text-alerta">{estado.error}</p>}
+      {estado.error && <p className="text-sm text-alerta">{tx(estado.error)}</p>}
 
       <div className="flex gap-2">
         <button
@@ -69,14 +70,14 @@ export function BorrarCuenta({ publicaciones }: { publicaciones: number }) {
           disabled={borrando}
           className="rounded-lg bg-alerta text-white font-medium px-4 py-2 text-sm hover:opacity-90 disabled:opacity-50"
         >
-          {borrando ? "Borrando…" : "Borrar mi cuenta"}
+          {borrando ? tx("Borrando…") : tx("Borrar mi cuenta")}
         </button>
         <button
           type="button"
           onClick={() => setAbierto(false)}
           className="rounded-lg border border-borde px-4 py-2 text-sm"
         >
-          Cancelar
+          {tx("Cancelar")}
         </button>
       </div>
     </form>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTx } from "@/components/idioma";
 import { useActionState } from "react";
 
 import { pedirCodigo, validarCodigo } from "@/acciones/auth";
@@ -13,6 +14,7 @@ const BOTON =
   "hover:opacity-90 disabled:opacity-50";
 
 export function FormularioIngreso({ next }: { next?: string }) {
+  const tx = useTx();
   const [pedido, accionPedir, pidiendo] = useActionState(pedirCodigo, {});
   const [validacion, accionValidar, validando] = useActionState(validarCodigo, {});
 
@@ -28,7 +30,7 @@ export function FormularioIngreso({ next }: { next?: string }) {
 
         <div>
           <label htmlFor="codigo" className="block text-sm font-medium mb-1.5">
-            Código enviado a {pedido.email}
+            {tx("Código enviado a")} {pedido.email}
           </label>
           <input
             id="codigo"
@@ -45,20 +47,20 @@ export function FormularioIngreso({ next }: { next?: string }) {
           />
         </div>
 
-        {validacion.error && <p className="text-sm text-alerta">{validacion.error}</p>}
+        {validacion.error && <p className="text-sm text-alerta">{tx(validacion.error)}</p>}
 
         <button type="submit" disabled={validando} className={BOTON}>
-          {validando ? "Verificando…" : "Entrar"}
+          {validando ? tx("Verificando…") : tx("Entrar")}
         </button>
 
         <p className="text-sm text-texto-suave text-center">
-          ¿No te llegó? Fijate en spam, o{" "}
+          {tx("¿No te llegó? Fijate en spam, o")}{" "}
           <button
             type="button"
             onClick={() => window.location.reload()}
             className="text-acento underline"
           >
-            probá con otro mail
+            {tx("probá con otro mail")}
           </button>
           .
         </p>
@@ -70,7 +72,7 @@ export function FormularioIngreso({ next }: { next?: string }) {
     <form action={accionPedir} className="space-y-4">
       <div>
         <label htmlFor="email" className="block text-sm font-medium mb-1.5">
-          Tu mail
+          {tx("Tu mail")}
         </label>
         <input
           id="email"
@@ -79,19 +81,19 @@ export function FormularioIngreso({ next }: { next?: string }) {
           autoComplete="email"
           required
           autoFocus
-          placeholder="vos@mail.com"
+          placeholder={tx("vos@mail.com")}
           className={CAMPO}
         />
       </div>
 
-      {pedido.error && <p className="text-sm text-alerta">{pedido.error}</p>}
+      {pedido.error && <p className="text-sm text-alerta">{tx(pedido.error)}</p>}
 
       <button type="submit" disabled={pidiendo} className={BOTON}>
-        {pidiendo ? "Enviando…" : "Enviarme el código"}
+        {pidiendo ? tx("Enviando…") : tx("Enviarme el código")}
       </button>
 
       <p className="text-xs text-texto-suave">
-        No usamos contraseñas. Te mandamos un código por mail y con eso entrás.
+        {tx("No usamos contraseñas. Te mandamos un código por mail y con eso entrás.")}
       </p>
     </form>
   );

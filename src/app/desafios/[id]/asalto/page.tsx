@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { estiloBoton } from "@/components/desafios/ui";
 import { esUuid, misDesafios, rpc } from "@/lib/desafios/datos";
 import type { DesafioCompleto } from "@/lib/desafios/tipos";
-import { TEXTOS } from "@/lib/desafios/textos";
+import { textosActuales } from "@/lib/idioma/servidor";
 import { Reloj } from "../../reloj/reloj";
 
 export default async function AsaltoPage({ params }: { params: Promise<{ id: string }> }) {
@@ -13,7 +13,7 @@ export default async function AsaltoPage({ params }: { params: Promise<{ id: str
   const { data } = await rpc("ver_desafio", { p_id: id });
   const d = data as DesafioCompleto | null;
   if (d?.estado !== "aceptado") redirect(`/desafios/${id}`);
-  const t = TEXTOS;
+  const t = await textosActuales();
   const rival = d.rival ?? t.desafios.baja;
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-3 px-4 pt-4">
