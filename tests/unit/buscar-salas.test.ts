@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buscarSalas, salaBuscable } from "../../src/lib/desafios/buscar-salas.ts";
+import { buscarSalas, salaBuscable, salasDe } from "../../src/lib/desafios/buscar-salas.ts";
 
 const s = (nombre: string, direccion: string | null = null, barrio: string | null = null, zona: string | null = null) =>
-  salaBuscable({ id: nombre, nombre, direccion, barrio, zona });
+  salaBuscable({ id: nombre, nombre, direccion, barrio, zona, pais: "AR", provincia: zona === "CABA" ? "caba" : "tucuman" });
 const salas = [
   s("Academia de Esgrima", "Tinogasta 4475, Villa Devoto", "Villa Devoto", "CABA"),
   s("Club Universitario de Buenos Aires", "Viamonte 1560", "San Nicolás", "CABA"),
@@ -32,4 +32,13 @@ test("vacío trae todas y lo que no existe no trae nada", () => {
 test("no repite el barrio y sin dirección muestra la zona", () => {
   assert.equal(salas[0].lugar, "Tinogasta 4475, Villa Devoto");
   assert.equal(salas[4].lugar, "CABA");
+});
+
+test("filtra por país y provincia", () => {
+  const todas = [...salas, salaBuscable({ id: "u", nombre: "Sala de Montevideo", direccion: null, barrio: "Montevideo", zona: "Uruguay", pais: "UY", provincia: null })];
+  const en = (pais: string, provincia = "") => salasDe(todas, pais, provincia).map((x) => x.nombre);
+  assert.equal(en("AR").length, salas.length);
+  assert.deepEqual(en("AR", "tucuman"), ["Esgrima Tucumán"]);
+  assert.deepEqual(en("AR", "mendoza"), []);
+  assert.deepEqual(en("UY"), ["Sala de Montevideo"]);
 });
