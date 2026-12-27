@@ -2,7 +2,7 @@ import { traductor } from "@/lib/idioma/servidor";
 import Link from "next/link";
 
 import { cerrarSesion } from "@/acciones/auth";
-import { CambiarIdioma, SelectorIdioma } from "@/components/idioma";
+import { DesplegableIdioma, SelectorIdioma } from "@/components/idioma";
 import { EnlaceSeccion } from "@/components/enlace-seccion";
 import { Logo } from "@/components/logo";
 import { crearClienteServidor } from "@/lib/supabase/server";
@@ -96,7 +96,7 @@ export async function Encabezado() {
 
         {/* En el celular va al final del menú: arriba no entra. */}
         <div className="order-last -mr-2 ml-auto pb-2 sm:hidden">
-          <CambiarIdioma />
+          <DesplegableIdioma />
         </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4">

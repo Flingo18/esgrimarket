@@ -4,8 +4,8 @@ import type { Diccionario } from "./idioma";
  * El inglés del sitio, por texto en castellano. Lo de los desafíos está aparte,
  * en `src/lib/desafios/textos-en.ts`.
  *
- * Si se cambia un texto en el código, hay que cambiarlo también acá: el test
- * `tests/unit/idioma.test.ts` lo marca.
+ * Si se cambia un texto en el código, hay que cambiarlo también acá y en
+ * `pt.ts`: el test `tests/unit/idioma.test.ts` lo marca.
  */
 export const EN: Diccionario = {
   textos: {
@@ -183,8 +183,8 @@ export const EN: Diccionario = {
     "Ese link ya venció o se usó. Pedí uno nuevo.": "That link has expired or was already used. Request a new one.",
     "Esgrimarket — Compra y venta de equipamiento de esgrima": "Esgrimarket — Buy and sell fencing equipment",
     "Esgrimarket — Equipamiento de esgrima": "Esgrimarket — Fencing equipment",
-    "Comprá y vendé equipamiento de esgrima nuevo y usado en Argentina: floretes, espadas, sables, caretas, chaquetillas y cables. Además, el calendario de torneos de la FAE y la FECBA y el mapa de salas de todo el país.": "Buy and sell new and used fencing equipment in Argentina: foils, épées, sabres, masks, jackets and cords. Plus the FAE and FECBA tournament calendar and a map of clubs across the country.",
-    "Esgrimarket — hecho para la comunidad de esgrima de Argentina. Los precios en pesos son de referencia, calculados al dólar blue.": "Esgrimarket — made for Argentina's fencing community. Prices in pesos are for reference, calculated at the \"blue\" (informal) dollar rate.",
+    "Comprá y vendé equipamiento de esgrima nuevo y usado: floretes, espadas, sables, caretas, chaquetillas y cables. Además, desafíos entre esgrimistas, el calendario de torneos y el mapa de salas de Argentina y Latinoamérica.": "Buy and sell new and used fencing equipment: foils, épées, sabres, masks, jackets and cords. Plus challenges between fencers, the tournament calendar and a map of clubs in Argentina and Latin America.",
+    "Esgrimarket — hecho para la comunidad de esgrima. Los precios en pesos argentinos son de referencia, calculados al dólar blue.": "Esgrimarket — made for the fencing community. Prices in Argentine pesos are for reference, calculated at the \"blue\" (informal) dollar rate.",
     "No tenemos relación con las federaciones ni con los clubes. El calendario y el mapa los carga y los corrige la comunidad: son una guía, y lo oficial siempre es lo que dice la federación que organiza.": "We're not connected to the federations or the clubs. The community adds and corrects the calendar and the map: they're a guide, and the official word is always the organising federation's.",
     "Privacidad": "Privacy",
     "Mapa de salas": "Club map",
@@ -291,7 +291,7 @@ export const EN: Diccionario = {
     "Lo que cuenta quien lo vende": "What the seller says",
     "Para completar el equipo": "Complete your kit",
     "Armá tu primer equipo de esgrima": "Put together your first fencing kit",
-    "Nuevo y usado, entre gente que entrena en Argentina. Arreglás directo por WhatsApp.": "New and used, between people who train in Argentina. You deal directly on WhatsApp.",
+    "Nuevo y usado, entre gente que entrena. Arreglás directo por WhatsApp.": "New and used, between people who train. You deal directly on WhatsApp.",
     "Qué necesitás para empezar": "What you need to start",
     "¿Falta tu sala o un torneo?": "Is your club or a tournament missing?",
     "Agregalo vos": "Add it yourself",
@@ -311,7 +311,7 @@ export const EN: Diccionario = {
     "Qué datos guarda Esgrimarket, para qué, y cómo borrarlos.": "What data Esgrimarket keeps, why, and how to delete it.",
     "Política de privacidad": "Privacy policy",
     "Última actualización: 27 de diciembre de 2026": "Last updated: 27 December 2026",
-    "Esgrimarket es un proyecto gratuito para la comunidad de esgrima de Argentina. No vendemos datos y no hacemos publicidad dirigida. Sí usamos una herramienta de medición para entender cómo se usa el sitio; está explicado abajo.": "Esgrimarket is a free project for Argentina's fencing community. We don't sell data and we don't do targeted advertising. We do use an analytics tool to understand how the site is used; it's explained below.",
+    "Esgrimarket es un proyecto gratuito para la comunidad de esgrima. No vendemos datos y no hacemos publicidad dirigida. Sí usamos una herramienta de medición para entender cómo se usa el sitio; está explicado abajo.": "Esgrimarket is a free project for the fencing community. We don't sell data and we don't do targeted advertising. We do use an analytics tool to understand how the site is used; it's explained below.",
     "Qué guardamos": "What we keep",
     "Tu mail.": "Your email.",
     "Es lo único obligatorio: sirve para entrar. No lo mostramos a nadie.": "It's the only thing required: you use it to sign in. We don't show it to anyone.",
@@ -348,7 +348,7 @@ export const EN: Diccionario = {
     "No sabemos quién sos: no se le manda tu nombre, tu mail ni tu teléfono. Sirve para ver, por ejemplo, que mucha gente abandona una pantalla en el mismo punto, y arreglarla.": "We don't know who you are: your name, email and phone number aren't sent to it. It helps us see, for example, that many people leave a screen at the same point, and fix it.",
     "Si no querés que te mida, podés usar el modo privado del navegador o activar “No rastrear”, y cualquier bloqueador de rastreo lo frena.": "If you don't want to be measured, you can use your browser's private mode or turn on “Do Not Track”, and any tracking blocker will stop it.",
     "En las pantallas de los desafíos le pedimos que tape todos los textos.": "On the challenge screens we ask it to mask all text.",
-    "Si elegís ver el sitio en inglés, lo recordamos con una cookie en tu navegador. No dice nada más que el idioma.": "If you choose to see the site in English, we remember it with a cookie in your browser. It holds nothing but the language.",
+    "Si elegís otro idioma, lo recordamos con una cookie en tu navegador. No dice nada más que el idioma.": "If you choose another language, we remember it with a cookie in your browser. It holds nothing but the language.",
     "Con quién se comparte": "Who we share it with",
     "Con nadie, en el sentido comercial. Pero la app corre sobre servicios de terceros que técnicamente ven ciertos datos:": "Nobody, commercially speaking. But the app runs on third-party services that technically see some data:",
     "guarda la base de datos y las fotos, en servidores de Estados Unidos.": "stores the database and photos, on servers in the United States.",

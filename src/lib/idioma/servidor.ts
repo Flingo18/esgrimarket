@@ -3,10 +3,10 @@ import "server-only";
 import { cookies } from "next/headers";
 import { cache } from "react";
 
-import { type Textos, TEXTOS } from "@/lib/desafios/textos";
-import { TEXTOS_EN } from "@/lib/desafios/textos-en";
+import type { Textos } from "@/lib/desafios/textos";
+import { TEXTOS_POR_IDIOMA } from "@/lib/desafios/textos-por-idioma";
 
-import { EN } from "./en";
+import { DICCIONARIOS } from "./diccionarios";
 import { COOKIE_IDIOMA, crearTx, esIdioma, type Idioma, type Tx } from "./idioma";
 
 export const idiomaActual = cache(async (): Promise<Idioma> => {
@@ -16,8 +16,8 @@ export const idiomaActual = cache(async (): Promise<Idioma> => {
 
 export const traductor = cache(async (): Promise<Tx> => {
   const idioma = await idiomaActual();
-  return crearTx(idioma, idioma === "en" ? EN : null);
+  return crearTx(idioma, DICCIONARIOS[idioma]);
 });
 
 /** Los textos de los desafíos en el idioma elegido. */
-export const textosActuales = async (): Promise<Textos> => ((await idiomaActual()) === "en" ? TEXTOS_EN : TEXTOS);
+export const textosActuales = async (): Promise<Textos> => TEXTOS_POR_IDIOMA[await idiomaActual()];

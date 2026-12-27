@@ -1,20 +1,25 @@
 /**
- * El sitio en dos idiomas.
+ * El sitio en castellano, inglés y portugués.
  *
- * El castellano es el original y vive en el código: `tx("Publicar")`. Para el
- * inglés, ese mismo texto se busca en `en.ts`. Lo que falta en el diccionario
+ * El castellano es el original y vive en el código: `tx("Publicar")`. Para los
+ * otros idiomas, ese mismo texto se busca en `en.ts` y `pt.ts`. Lo que falta en el diccionario
  * se ve en castellano, que es mejor que ver una clave rota; el test
  * `tests/unit/idioma.test.ts` avisa cuando falta algo.
  *
  * Lo que escribe la gente (publicaciones, torneos, salas) no se traduce.
  */
-export const IDIOMAS = ["es", "en"] as const;
+export const IDIOMAS = ["es", "en", "pt"] as const;
 export type Idioma = (typeof IDIOMAS)[number];
 
 /** La cookie que recuerda la elección. */
 export const COOKIE_IDIOMA = "idioma";
 
-export const esIdioma = (v: unknown): v is Idioma => v === "es" || v === "en";
+export const esIdioma = (v: unknown): v is Idioma => (IDIOMAS as readonly unknown[]).includes(v);
+
+const REGION = { es: "es-AR", en: "en-GB", pt: "pt-BR" } as const;
+
+/** Aparte del diccionario: "Largo" también es una de las medidas del cable. */
+export const LARGO_DE_CABLE: Record<Idioma, string> = { es: "Largo", en: "Length", pt: "Comprimento" };
 
 /** Textos fijos por clave, y los que llevan datos adentro como `[patrón, reemplazo]`. */
 export type Diccionario = { textos: Record<string, string>; patrones: [string, string][] };
@@ -23,7 +28,7 @@ export type Diccionario = { textos: Record<string, string>; patrones: [string, s
 export type Tx = ((texto: string, ...valores: unknown[]) => string) & {
   idioma: Idioma;
   /** Para `Intl` y `toLocaleDateString`. */
-  region: "es-AR" | "en-GB";
+  region: (typeof REGION)[Idioma];
 };
 
 export function crearTx(idioma: Idioma, dic: Diccionario | null): Tx {
@@ -40,7 +45,7 @@ export function crearTx(idioma: Idioma, dic: Diccionario | null): Tx {
     valores.length === 0
       ? buscar(texto)
       : buscar(texto).replace(/\{(\d)\}/g, (_, i) => String(valores[Number(i)] ?? ""));
-  return Object.assign(tx, { idioma, region: idioma === "en" ? ("en-GB" as const) : ("es-AR" as const) });
+  return Object.assign(tx, { idioma, region: REGION[idioma] });
 }
 
 /** Castellano, para lo que no sale de una página: mails, SKU, pruebas. */
