@@ -51,7 +51,7 @@ export function FilaDesafio({ d, quien, t }: { d: Desafio; quien?: string; t: Te
   );
 }
 
-/** Nivel, rango y puntos en cada arma. */
+/** Nivel y puntos en cada arma. */
 export function TablaArmas({ armas, t }: { armas: MarcaArma[]; t: Textos }) {
   return (
     <ul className="divide-y divide-borde text-sm">
@@ -59,9 +59,7 @@ export function TablaArmas({ armas, t }: { armas: MarcaArma[]; t: Textos }) {
         <li key={a.arma} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2">
           <span>
             <span className="font-medium">{t.comun.armas[a.arma]}</span>{" "}
-            <span className="text-texto-suave">
-              {t.desafios.nivel(a.nivel)}, {t.desafios.rangos[a.nivel]}
-            </span>
+            <span className="text-texto-suave">{t.desafios.nivel(a.nivel)}</span>
           </span>
           <span className="tabular-nums">
             {t.desafios.puntos(a.puntos)} <span className="text-texto-suave">({t.desafios.inicio.balance(a.ganados, a.perdidos)})</span>

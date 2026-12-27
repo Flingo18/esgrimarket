@@ -2,7 +2,6 @@ import { strict as assert } from "node:assert";
 import { describe, test } from "node:test";
 import { ajustar, type Asalto, arrancarOParar, esperaExtra, minutoExtra, nuevoAsalto, quedan, quitar, reloj, tarjeta, tic, toque } from "../../src/lib/desafios/asalto.ts";
 import { type Competidor, conSigno, type Desafio, enRiesgo, faltaParaSubir, lunesDe, UMBRALES } from "../../src/lib/desafios/tipos.ts";
-import { TEXTOS } from "../../src/lib/desafios/textos.ts";
 
 const con = (a: number, b: number, resto: Partial<Asalto> = {}): Asalto => ({ ...nuevoAsalto(), marcador: [a, b], ...resto });
 const alCero = (a: Asalto) => tic({ ...a, corriendo: true, desde: 0, restante: 1000 }, 1000);
@@ -61,11 +60,11 @@ describe("reloj del asalto", () => {
 });
 
 test("cuánto falta para subir de nivel", () => {
-  assert.deepEqual(faltaParaSubir(0), { faltan: 10, nivel: 2 });
-  assert.deepEqual(faltaParaSubir(10), { faltan: 12, nivel: 3 });
-  assert.deepEqual(faltaParaSubir(200), { faltan: 3, nivel: 11 });
-  assert.equal(faltaParaSubir(563), null);
-  assert.equal(TEXTOS.desafios.rangos.length, UMBRALES.length + 1);
+  assert.deepEqual(faltaParaSubir(0), { faltan: 2, nivel: 2 });
+  assert.deepEqual(faltaParaSubir(10), { faltan: 2, nivel: 7 });
+  assert.deepEqual(faltaParaSubir(200), { faltan: 3, nivel: 51 });
+  assert.equal(faltaParaSubir(599), null);
+  assert.equal(UMBRALES.length, 100);
   assert.deepEqual([conSigno(3), conSigno(0), conSigno(-1)], ["+3", "0", "−1"]);
 });
 

@@ -56,7 +56,7 @@ export function TablaRanking({ filas }: { filas: FilaRanking[] }) {
                   <span className="text-lg font-extrabold leading-tight">{f.nombre}</span>
                   {f.mio && ` (${tr.vos})`}
                   <span className="block text-texto-suave">
-                    {[f.nivel ? `${td.nivel(f.nivel)}, ${td.rangos[f.nivel]}` : f.armas.map((a) => t.comun.armas[a]).join(", "), f.sala].filter(Boolean).join(" · ")}
+                    {[f.nivel ? td.nivel(f.nivel) : f.armas.map((a) => t.comun.armas[a]).join(", "), f.sala].filter(Boolean).join(" · ")}
                   </span>
                 </td>
                 <td className="py-3 pr-3 text-right text-2xl font-extrabold">{f.puntos}</td>

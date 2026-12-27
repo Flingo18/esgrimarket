@@ -76,12 +76,12 @@ describe("desafíos: reglas puras", () => {
     }
   });
 
-  test("puntos por nivel de cada uno, y los 20 niveles", async () => {
+  test("puntos por nivel de cada uno, y los 100 niveles", async () => {
     const db = await crearBase();
     const v = async (sql: string) => (await db.query<{ v: number }>(`select ${sql} as v`)).rows[0].v;
-    assert.deepEqual(await Promise.all([1, 2, 3, 4, 9].map((r) => v(`public.d_puntos_ganar(3, ${r})`))), [1, 2, 3, 4, 6]);
-    assert.deepEqual(await Promise.all([1, 2, 3, 5].map((r) => v(`public.d_puntos_perder(3, ${r})`))), [-1, 0, 1, 1]);
-    assert.deepEqual(await Promise.all([0, 9, 10, 22, 168, 202, 203, 562, 563, 999].map((p) => v(`public.d_nivel(${p})`))), [1, 1, 2, 3, 10, 10, 11, 19, 20, 20]);
+    assert.deepEqual(await Promise.all([1, 40, 41, 45, 46, 54, 55, 60, 64, 65, 100].map((r) => v(`public.d_puntos_ganar(50, ${r})`))), [1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6]);
+    assert.deepEqual(await Promise.all([1, 40, 41, 45, 46, 50, 100].map((r) => v(`public.d_puntos_perder(50, ${r})`))), [-1, -1, 0, 0, 1, 1, 1]);
+    assert.deepEqual(await Promise.all([0, 1, 2, 9, 10, 22, 203, 563, 598, 599, 999].map((p) => v(`public.d_nivel(${p})`))), [1, 1, 2, 5, 6, 11, 51, 96, 99, 100, 100]);
   });
 });
 
