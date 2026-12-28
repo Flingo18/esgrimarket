@@ -61,7 +61,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
               href={url(arma, v)}
               aria-current={v === porSalas ? "page" : undefined}
               className={`-mb-0.5 inline-flex min-h-11 items-center border-b-4 text-xl font-extrabold ${
-                v === porSalas ? "border-amarillo" : "border-transparent hover:border-album-linea"
+                v === porSalas ? "border-coral" : "border-transparent hover:border-album-linea"
               }`}
             >
               {v ? tr.verSalas : tr.verEsgrimistas}

@@ -4,6 +4,7 @@ import { useTx } from "@/components/idioma";
 import { divIcon } from "leaflet";
 import { Circle, MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
 
+import { CARETA_EN_PIN, TRAZOS } from "@/components/logo";
 import { RADIO_DISPLAY_M } from "@/lib/geo";
 import type { Encuadre } from "@/lib/paises";
 
@@ -39,18 +40,22 @@ export type ZonaMapa = {
  * Los marcadores que trae Leaflet apuntan a archivos .png por ruta relativa,
  * que los bundlers rompen: es el bug clásico del "marcador invisible". Un
  * divIcon no depende de ningún archivo y además se puede pintar con las
- * variables de color del sitio.
+ * variables de color del sitio. Es el pin del logo, con borde azul para que se
+ * despegue de las rutas naranjas del mapa.
  */
 const iconoSala = divIcon({
   className: "",
-  html: `<div style="
-    width:26px;height:26px;border-radius:50% 50% 50% 0;
-    background:var(--acento);transform:rotate(-45deg);
-    border:2px solid var(--fondo);box-shadow:0 1px 4px rgba(0,0,0,.4);
-  "></div>`,
-  iconSize: [26, 26],
-  iconAnchor: [13, 26],
-  popupAnchor: [0, -26],
+  html: `<svg viewBox="2 -2 60 69" width="33" height="38" style="display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))">
+    <path d="${TRAZOS.pin}" fill="var(--coral)" stroke="var(--album)" stroke-width="4" stroke-linejoin="round"/>
+    <g transform="${CARETA_EN_PIN}" fill="#fff">
+      <path d="${TRAZOS.babera}"/><path d="${TRAZOS.careta}"/>
+      <path d="${TRAZOS.cara}" fill="var(--album)"/>
+      <path d="${TRAZOS.malla}" fill="none" stroke="#fff" stroke-width="2.4"/>
+    </g>
+  </svg>`,
+  iconSize: [33, 38],
+  iconAnchor: [16, 37],
+  popupAnchor: [0, -34],
 });
 
 export default function Mapa({

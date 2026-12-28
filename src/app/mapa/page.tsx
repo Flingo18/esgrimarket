@@ -198,7 +198,7 @@ export default async function PaginaMapa({
                   </select>
                   <button
                     type="submit"
-                    className="min-h-11 rounded-xl bg-white text-tinta font-extrabold px-4 hover:bg-amarillo"
+                    className="min-h-11 rounded-xl bg-white text-tinta font-extrabold px-4 hover:bg-coral"
                   >
                     {tx("Filtrar")}
                   </button>
@@ -228,7 +228,7 @@ export default async function PaginaMapa({
                   </select>
                   <button
                     type="submit"
-                    className="min-h-11 rounded-xl bg-white text-tinta font-extrabold px-4 hover:bg-amarillo"
+                    className="min-h-11 rounded-xl bg-white text-tinta font-extrabold px-4 hover:bg-coral"
                   >
                     {tx("Filtrar")}
                   </button>
@@ -241,7 +241,7 @@ export default async function PaginaMapa({
                 </p>
                 <Link
                   href={pais === TODOS ? "/salas/proponer" : `/salas/proponer?pais=${pais}`}
-                  className="mt-4 inline-flex min-h-12 items-center rounded-full bg-amarillo px-6 text-lg font-extrabold text-tinta hover:bg-white"
+                  className="mt-4 inline-flex min-h-12 items-center rounded-full bg-coral px-6 text-lg font-extrabold text-tinta hover:bg-white"
                 >
                   {tx("Agregar mi sala")}
                 </Link>
@@ -347,7 +347,7 @@ export default async function PaginaMapa({
                         {tx("Sin dirección exacta, por eso no está en el mapa.")}{" "}
                         <Link
                           href={`/salas/${s.id}/corregir`}
-                          className="inline-block py-1 font-bold text-amarillo underline decoration-2 underline-offset-4"
+                          className="inline-block py-1 font-bold text-coral underline decoration-2 underline-offset-4"
                         >
                           {tx("¿Sabés dónde queda? Agregalo")}
                         </Link>

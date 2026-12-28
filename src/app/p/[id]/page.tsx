@@ -259,7 +259,7 @@ export default async function PaginaPublicacion({
                             aria-current={esta ? "true" : undefined}
                             className={`min-h-12 flex flex-col justify-center rounded-xl px-4 py-1.5 leading-tight ${
                               esta
-                                ? "bg-amarillo text-tinta"
+                                ? "bg-coral text-tinta"
                                 : "bg-album-hondo text-white hover:bg-white hover:text-tinta"
                             }`}
                           >
@@ -295,7 +295,7 @@ export default async function PaginaPublicacion({
                   )}
                   <a
                     href={`/r/${p.id}`}
-                    className="max-md:hidden min-h-14 flex items-center justify-center rounded-full bg-amarillo text-tinta text-lg font-extrabold px-6 hover:bg-white"
+                    className="max-md:hidden min-h-14 flex items-center justify-center rounded-full bg-coral text-tinta text-lg font-extrabold px-6 hover:bg-white"
                   >
                     {contacto}
                   </a>
@@ -416,7 +416,7 @@ export default async function PaginaPublicacion({
           </p>
           <a
             href={`/r/${p.id}`}
-            className="flex-1 min-h-12 flex items-center justify-center rounded-full bg-amarillo text-tinta font-extrabold px-4"
+            className="flex-1 min-h-12 flex items-center justify-center rounded-full bg-coral text-tinta font-extrabold px-4"
           >
             {contacto}
           </a>

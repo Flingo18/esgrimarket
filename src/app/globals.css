@@ -1,60 +1,58 @@
 @import "tailwindcss";
 
 /*
- * Paleta: un álbum de figuritas. Verde de página, figuritas blancas y el
- * amarillo para lo elegido y para la acción principal, siempre sobre verde.
- * En el resto del sitio, sobre blanco, el mismo verde es el acento: se usa
+ * Paleta: un álbum de figuritas. Azul de página, figuritas blancas y el
+ * coral para lo elegido y para la acción principal, siempre sobre azul.
+ * En el resto del sitio, sobre blanco, el acento es un azul más vivo: se usa
  * sólo para acciones, así que cuando aparece significa "acá se hace click".
+ * El coral no va como texto sobre blanco: no llega al contraste mínimo.
  */
 :root {
   --fondo: #ffffff;
-  --fondo-sutil: #f3f8f5;
+  --fondo-sutil: #f4f5fc;
   --fondo-elevado: #ffffff;
-  --texto: #0b2418;
-  --texto-suave: #466154;
-  --borde: #d5e3db;
-  --acento: #06704a;
+  --texto: #12183a;
+  --texto-suave: #4b5278;
+  --borde: #d9ddf0;
+  --acento: #2b3a9e;
   --acento-texto: #ffffff;
-  --acento-suave: #e1f4e9;
-  --precio: #06704a;
+  --acento-suave: #e6e9fb;
+  --precio: #2b3a9e;
   --alerta: #b42318;
   --enlace: var(--acento);
-  /* Las barras de los gráficos. Es el acento, pero como token aparte: una
-     barra es un bloque grande y el acento se eligió para texto y botones. */
-  --grafico: #08814f;
+  /* Las barras de los gráficos. Token aparte del acento: una barra es un
+     bloque grande y el acento se eligió para texto y botones. */
+  --grafico: #4656c4;
 
   /* El álbum. */
-  --album: #08814f;
-  --album-hondo: #056039;
-  --album-linea: #7fd8ab;
-  --amarillo: #ffd60a;
+  --album: #1f2a6b;
+  --album-hondo: #151d4d;
+  --album-linea: #8f9be0;
+  --coral: #ff8a5c;
   /* Las figuritas son blancas también de noche: son el objeto, no el fondo,
      y las fotos que sube la gente vienen casi todas sobre blanco. */
   --figurita: #ffffff;
-  --figurita-foto: #eaf3ee;
-  --tinta: #0b2418;
-  --tinta-suave: #3f5a4d;
+  --figurita-foto: #eef0fa;
+  --tinta: #12183a;
+  --tinta-suave: #4b5278;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --fondo: #0b1510;
-    --fondo-sutil: #111f18;
-    --fondo-elevado: #15261d;
-    --texto: #e8f0eb;
-    --texto-suave: #9db3a7;
-    --borde: #26392f;
-    --acento: #46d394;
-    --acento-texto: #04190f;
-    --acento-suave: #10301f;
-    --precio: #3ecf8e;
+    --fondo: #0c0f21;
+    --fondo-sutil: #131730;
+    --fondo-elevado: #191e3d;
+    --texto: #e9ebf7;
+    --texto-suave: #a7aecf;
+    --borde: #2b325a;
+    --acento: #a3affa;
+    --acento-texto: #0e1433;
+    --acento-suave: #222a58;
+    --precio: #a3affa;
     --alerta: #f97066;
     /* Más apagado que el acento a propósito: en un bloque del tamaño de una
-       barra, el verde de los botones sobre fondo oscuro encandila. */
-    --grafico: #2fae76;
-    --album: #05492d;
-    --album-hondo: #03301d;
-    --album-linea: #4fae82;
+       barra, el azul claro de los botones sobre fondo oscuro encandila. */
+    --grafico: #7683dc;
   }
 }
 
@@ -75,12 +73,12 @@
   --color-album: var(--album);
   --color-album-hondo: var(--album-hondo);
   --color-album-linea: var(--album-linea);
-  --color-amarillo: var(--amarillo);
+  --color-coral: var(--coral);
   --color-figurita: var(--figurita);
   --color-figurita-foto: var(--figurita-foto);
   --color-tinta: var(--tinta);
   --color-tinta-suave: var(--tinta-suave);
-  --font-sans: var(--font-rubik);
+  --font-sans: var(--font-nunito);
 }
 
 body {
@@ -95,15 +93,15 @@ body {
   outline-offset: 2px;
 }
 
-/* Sobre el verde, el contorno verde no se ve. */
+/* Sobre el azul, el contorno azul no se ve. */
 .sobre-album :focus-visible {
-  outline: 3px solid var(--amarillo);
+  outline: 3px solid var(--coral);
 }
 
 /*
  * Las piezas que ya existían (botones, campos, textos suaves) leen los mismos
- * colores de siempre; lo que cambia es dónde están apoyadas. Sobre el verde,
- * el botón principal es amarillo y el texto blanco. Sobre un papel blanco
+ * colores de siempre; lo que cambia es dónde están apoyadas. Sobre el azul,
+ * el botón principal es coral y el texto blanco. Sobre un papel blanco
  * vuelven los colores claros, también de noche.
  */
 .tablero {
@@ -111,7 +109,7 @@ body {
   --texto-suave: #ffffff;
   --enlace: #ffffff;
   --alerta: #ffffff;
-  --acento: var(--amarillo);
+  --acento: var(--coral);
   --acento-texto: var(--tinta);
   --acento-suave: var(--album-hondo);
   --borde: var(--album-linea);
@@ -123,15 +121,15 @@ body {
 .papel {
   --texto: var(--tinta);
   --texto-suave: var(--tinta-suave);
-  --enlace: #06704a;
+  --enlace: #2b3a9e;
   --alerta: #b42318;
-  --acento: #06704a;
+  --acento: #2b3a9e;
   --acento-texto: #ffffff;
-  --acento-suave: #e1f4e9;
-  --precio: #06704a;
-  --borde: #d5e3db;
+  --acento-suave: #e6e9fb;
+  --precio: #2b3a9e;
+  --borde: #d9ddf0;
   --fondo: #ffffff;
-  --fondo-sutil: #f3f8f5;
+  --fondo-sutil: #f4f5fc;
   --fondo-elevado: #ffffff;
   background: var(--figurita);
   color: var(--texto);
@@ -141,7 +139,7 @@ body {
 }
 
 ::selection {
-  background: var(--amarillo);
+  background: var(--coral);
   color: var(--tinta);
 }
 
@@ -159,7 +157,7 @@ body {
 }
 @media (hover: hover) and (prefers-reduced-motion: reduce) {
   .figurita:hover {
-    box-shadow: 0 0 0 3px var(--amarillo);
+    box-shadow: 0 0 0 3px var(--coral);
   }
 }
 

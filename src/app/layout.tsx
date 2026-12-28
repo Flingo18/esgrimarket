@@ -1,6 +1,6 @@
 import { traductor } from "@/lib/idioma/servidor";
 import type { Metadata } from "next";
-import { Rubik } from "next/font/google";
+import { Nunito } from "next/font/google";
 import Script from "next/script";
 
 import Link from "next/link";
@@ -12,8 +12,8 @@ import { jsonLd } from "@/lib/json-ld";
 
 import "./globals.css";
 
-const rubik = Rubik({
-  variable: "--font-rubik",
+const nunito = Nunito({
+  variable: "--font-nunito",
   subsets: ["latin"],
 });
 
@@ -95,7 +95,7 @@ const DATOS_DEL_SITIO = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const tx = await traductor();
   return (
-    <html lang={tx.region} className={`${rubik.variable} h-full antialiased`}>
+    <html lang={tx.region} className={`${nunito.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">
         <script
           type="application/ld+json"
@@ -104,7 +104,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <ProveedorIdioma idioma={tx.idioma} dic={DICCIONARIOS[tx.idioma]}>
         <Encabezado />
         {/* El aire antes del pie va adentro de main y no como margen del pie: las
-            páginas que terminan en verde lo llevan hasta el borde. */}
+            páginas que terminan en azul lo llevan hasta el borde. */}
         <main className="flex-1 pb-16 has-[>.hasta-el-pie]:pb-0">{children}</main>
         <footer className="border-t border-borde">
           <div className="mx-auto max-w-6xl px-4 py-8 text-sm text-texto-suave space-y-2">

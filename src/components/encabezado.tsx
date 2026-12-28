@@ -53,9 +53,9 @@ export async function Encabezado() {
       <div className="mx-auto max-w-[88rem] px-4 lg:px-8 flex flex-wrap sm:flex-nowrap items-center gap-x-2 sm:gap-x-4">
         <Link
           href="/"
-          className="h-14 sm:h-[4.5rem] flex items-center gap-2 font-extrabold tracking-tight text-xl max-[359px]:text-lg sm:text-2xl shrink-0"
+          className="h-14 sm:h-[4.5rem] flex items-center gap-2 font-black tracking-tight text-xl max-[359px]:text-lg sm:text-2xl shrink-0"
         >
-          <Logo className="size-7 sm:size-8 max-[359px]:hidden" />
+          <Logo className="size-8 sm:size-9 max-[359px]:hidden" />
           Esgrimarket
         </Link>
 
@@ -83,7 +83,7 @@ export async function Encabezado() {
               <EnlaceSeccion href="/correcciones" className="hidden sm:flex">
                 {tx("Correcciones")}
                 {pendientes > 0 && (
-                  <span className="ml-1 rounded-full bg-amarillo text-tinta font-bold text-xs px-1.5">
+                  <span className="ml-1 rounded-full bg-coral text-tinta font-bold text-xs px-1.5">
                     {pendientes}
                   </span>
                 )}
@@ -107,7 +107,7 @@ export async function Encabezado() {
             <>
               <Link
                 href="/publicar"
-                className="min-h-11 flex items-center rounded-full px-5 max-[359px]:px-4 bg-amarillo text-tinta font-extrabold hover:bg-white"
+                className="min-h-11 flex items-center rounded-full px-5 max-[359px]:px-4 bg-coral text-tinta font-extrabold hover:bg-white"
               >
                 {tx("Vender")}
               </Link>
@@ -133,7 +133,7 @@ export async function Encabezado() {
                   acá se puede. */}
               <Link
                 href="/publicar"
-                className="min-h-11 flex items-center rounded-full px-5 max-[359px]:px-4 bg-amarillo text-tinta font-extrabold hover:bg-white"
+                className="min-h-11 flex items-center rounded-full px-5 max-[359px]:px-4 bg-coral text-tinta font-extrabold hover:bg-white"
               >
                 {tx("Vender")}
               </Link>

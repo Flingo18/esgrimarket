@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Esgrimarket">
-  <rect width="32" height="32" rx="7" fill="#0b6bcb"/>
-  <g transform="translate(16,16) scale(1) translate(-16,-16)"><polygon points="7.84,26.84 26.42,6.42 25.58,5.58 5.16,24.16" fill="#fff"/><polygon points="26.84,24.16 6.42,5.58 5.58,6.42 24.16,26.84" fill="#fff"/><g fill="none" stroke="#fff" stroke-linecap="round"><path d="M9.6 19.8 L13.2 23.4" stroke-width="2.1"/><path d="M22.4 19.8 L18.8 23.4" stroke-width="2.1"/></g><circle cx="6.5" cy="25.5" r="2.3" fill="#fff"/><circle cx="25.5" cy="25.5" r="2.3" fill="#fff"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Esgrimarket">
+  <rect width="64" height="64" rx="14" fill="#1f2a6b"/>
+  <g transform="translate(4.5 4) scale(.86)"><path d="M32 2C17 2 6 13 6 27.5C6 43 20 52 32 63C44 52 58 43 58 27.5C58 13 47 2 32 2Z" fill="#ff8a5c"/><g transform="translate(10.5 6) scale(.67)" fill="#fff"><path d="M13 34L6 50C12 58 22 62 32 62S52 58 58 50L51 34Z"/><path d="M32 2C18 2 10 11 10 24C10 38 19 49 32 49S54 38 54 24C54 11 46 2 32 2Z"/><path d="M32 7C43 7 49 14 49 24.5C49 35 42 44 32 44S15 35 15 24.5C15 14 21 7 32 7Z" fill="#ff8a5c"/><path d="M22 8V42M32 5V46M42 8V42M14 17H50M12.5 26H51.5M16 35H48" fill="none" stroke="#fff" stroke-width="2.4"/></g></g>
 </svg>
