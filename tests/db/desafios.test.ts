@@ -113,6 +113,22 @@ describe("desafíos: menores", () => {
     await desafiar(db, nene, adulto);
   });
 
+  test("Mayores ve a un Master pero no lo desafía; el Master sí a Mayores", async () => {
+    const db = await crearBase();
+    const mayor = await persona(db, "Carlos", 30);
+    const master = await persona(db, "Diego", 50);
+    const nene = await persona(db, "Tomás", 12);
+    const buscar = (p: P) => como<{ id: string; puede: boolean }[]>(db, p.user, "select public.buscar_rivales($1,'espada') as r", [p.id]);
+    const ids = async (p: P) => (await buscar(p)).map((x) => [x.id, x.puede]);
+    assert.deepEqual(await ids(mayor), [[master.id, false]]);
+    assert.deepEqual(await ids(master), [[mayor.id, true]]);
+    assert.deepEqual(await ids(nene), [[mayor.id, true]]);
+    const perfil = await como<{ puedo_desafiar: boolean }>(db, mayor.user, "select public.perfil_competidor($1,$2) as r", [mayor.id, master.id]);
+    assert.equal(perfil.puedo_desafiar, false);
+    assert.match(await fallaCon(desafiar(db, mayor, master)), /categoría de edad/);
+    await desafiar(db, master, mayor);
+  });
+
   test("el rival ve inicial del apellido y el teléfono del adulto, recién al aceptar", async () => {
     const db = await crearBase();
     const nene = await persona(db, "Tomás Ignacio", 12);

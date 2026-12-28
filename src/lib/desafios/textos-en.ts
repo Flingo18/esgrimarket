@@ -81,7 +81,7 @@ const desafios: Textos["desafios"] = {
   },
   rivales: {
     titulo: "Opponents",
-    intro: "Fencers in your weapon that your age category lets you challenge.",
+    intro: "Fencers in your weapon that your age category lets you challenge. You can see Veterans too, but they have to send the challenge.",
     como: "Challenging as",
     buscar: "Name",
     sala: "Club",
@@ -90,6 +90,8 @@ const desafios: Textos["desafios"] = {
     siGanas: (g, p) => `Win ${g}, lose ${p}`,
     desafiar: "Challenge",
     abierto: "Open challenge",
+    noSePuede: "Can't challenge",
+    soloEl: "Your age category doesn't let you challenge this person, but they can challenge you.",
     enviado: "Challenge sent.",
   },
   perfilRival: {

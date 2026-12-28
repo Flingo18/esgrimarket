@@ -86,10 +86,14 @@ export default async function RivalesPage({ searchParams }: { searchParams: Prom
                     {td.nivel(r.nivel)} · {td.categorias[r.categoria]}
                     {r.sala && ` · ${r.sala}`}
                   </p>
-                  <p className="text-texto-suave">{td.rivales.siGanas(conSigno(r.si_gano), conSigno(r.si_pierdo))}</p>
+                  <p className="text-texto-suave">
+                    {r.puede === false ? td.rivales.soloEl : td.rivales.siGanas(conSigno(r.si_gano), conSigno(r.si_pierdo))}
+                  </p>
                 </div>
                 {r.abierto ? (
                   <Chapa tono="azul">{td.rivales.abierto}</Chapa>
+                ) : r.puede === false ? (
+                  <Chapa>{td.rivales.noSePuede}</Chapa>
                 ) : (
                   <FormAccion accion={desafiar.bind(null, yo.id, r.id, arma)} className="flex max-w-40 shrink-0 flex-col items-end gap-1">
                     <Boton>{td.rivales.desafiar}</Boton>

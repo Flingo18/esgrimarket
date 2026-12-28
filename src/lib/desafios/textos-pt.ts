@@ -81,7 +81,7 @@ const desafios: Textos["desafios"] = {
   },
   rivales: {
     titulo: "Adversários",
-    intro: "Aparecem os que jogam a sua arma e que você pode desafiar pela categoria.",
+    intro: "Aparecem os que jogam a sua arma e que você pode desafiar pela categoria. Você também vê os Veteranos, mas quem envia o desafio são eles.",
     como: "Desafiar como",
     buscar: "Nome",
     sala: "Clube",
@@ -90,6 +90,8 @@ const desafios: Textos["desafios"] = {
     siGanas: (g, p) => `Vitória ${g}, derrota ${p}`,
     desafiar: "Desafiar",
     abierto: "Desafio aberto",
+    noSePuede: "Não dá para desafiar",
+    soloEl: "Pela categoria você não pode desafiar esta pessoa, mas ela pode desafiar você.",
     enviado: "Desafio enviado.",
   },
   perfilRival: {

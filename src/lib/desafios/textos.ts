@@ -77,7 +77,7 @@ const desafios = {
   } as Record<string, string>,
   rivales: {
     titulo: "Rivales",
-    intro: "Aparecen los que tiran tu arma y podés desafiar por categoría.",
+    intro: "Aparecen los que tiran tu arma y podés desafiar por categoría. A los Masters también los ves, pero el desafío lo mandan ellos.",
     como: "Desafía",
     buscar: "Nombre",
     sala: "Sala",
@@ -86,6 +86,8 @@ const desafios = {
     siGanas: (g: string, p: string) => `Si gana ${g}, si pierde ${p}`,
     desafiar: "Desafiar",
     abierto: "Desafío abierto",
+    noSePuede: "No se puede desafiar",
+    soloEl: "Por categoría no podés desafiar a esta persona, pero esta persona a vos sí.",
     enviado: "Desafío enviado.",
   },
   perfilRival: {

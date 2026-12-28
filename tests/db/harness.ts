@@ -15,6 +15,7 @@ export async function crearBase(): Promise<Base> {
   await db.exec(await readFile(join(import.meta.dirname, "..", "..", "supabase", "ranking-de-salas.sql"), "utf8"));
   await db.exec(await readFile(join(import.meta.dirname, "..", "..", "supabase", "niveles-y-actividad.sql"), "utf8"));
   await db.exec(await readFile(join(import.meta.dirname, "..", "..", "supabase", "niveles-del-1-al-100.sql"), "utf8"));
+  await db.exec(await readFile(join(import.meta.dirname, "..", "..", "supabase", "ver-masters.sql"), "utf8"));
   return db;
 }
 
