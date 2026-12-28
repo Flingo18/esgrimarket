@@ -453,6 +453,11 @@ export const PT: Diccionario = {
     "Calle y altura, si la sabés.": "Rua e número, se você souber.",
     "País:": "País:",
     "Ciudad": "Cidade",
+    "Equipo de esgrima": "Equipamento de esgrima",
+    "Talles": "Tamanhos",
+    // Solo va en el Instagram de Brasil, así que siempre es "no Brasil".
+    "Entrega en {0}": "Entrega no {0}",
+    "Ver la publicación y contactar a quien vende: {0}": "Veja o anúncio e fale com quem vende: {0}",
     "Otros países": "Outros países",
     "Argentina": "Argentina",
     "Elegí un solo país de entrega.": "Escolha um só país de entrega.",
