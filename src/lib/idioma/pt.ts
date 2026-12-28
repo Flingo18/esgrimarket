@@ -458,6 +458,8 @@ export const PT: Diccionario = {
     // Solo va en el Instagram de Brasil, así que siempre es "no Brasil".
     "Entrega en {0}": "Entrega no {0}",
     "Ver la publicación y contactar a quien vende: {0}": "Veja o anúncio e fale com quem vende: {0}",
+    "Responder INFO": "Responda INFO",
+    "para recibir el link": "para receber o link",
     "Otros países": "Outros países",
     "Argentina": "Argentina",
     "Elegí un solo país de entrega.": "Escolha um só país de entrega.",

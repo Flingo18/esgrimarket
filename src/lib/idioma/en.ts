@@ -460,6 +460,8 @@ export const EN: Diccionario = {
     "Talles": "Sizes",
     "Entrega en {0}": "Pick-up in {0}",
     "Ver la publicación y contactar a quien vende: {0}": "See the listing and contact the seller: {0}",
+    "Responder INFO": "Reply INFO",
+    "para recibir el link": "to get the link",
     "Otros países": "Other countries",
     "Argentina": "Argentina",
     "Elegí un solo país de entrega.": "Choose just one country for pick-up.",
