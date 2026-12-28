@@ -2,7 +2,7 @@ import { traductor } from "@/lib/idioma/servidor";
 import Link from "next/link";
 
 import { ARMAS, CATEGORIAS } from "@/lib/taxonomy";
-import { ZONAS_AMBA, ZONAS_PROVINCIAS } from "@/lib/geo";
+import { ZONAS_AMBA, ZONAS_PAISES, ZONAS_PROVINCIAS } from "@/lib/geo";
 
 // 16 px y no menos: con letra más chica el iPhone hace zoom solo al tocar.
 const CAMPO =
@@ -143,6 +143,11 @@ export async function Filtros({ valores }: { valores: Valores }) {
               </optgroup>
               <optgroup label={tx("Resto del país")}>
                 {ZONAS_PROVINCIAS.map(([id, z]) => (
+                  <option key={id} value={id}>{tx(z.label)}</option>
+                ))}
+              </optgroup>
+              <optgroup label={tx("Otros países")}>
+                {Object.entries(ZONAS_PAISES).map(([id, z]) => (
                   <option key={id} value={id}>{tx(z.label)}</option>
                 ))}
               </optgroup>

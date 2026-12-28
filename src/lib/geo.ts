@@ -161,6 +161,43 @@ export const ZONAS_PROVINCIAS = Object.entries(ZONAS).filter(
 export type ZonaId = keyof typeof ZONAS;
 
 /**
+ * Los otros países donde se puede publicar: los que tienen cuenta de Instagram.
+ *
+ * Van en la misma columna `zonas`, como una zona que es el país entero: así el
+ * filtro y los avisos funcionan igual. La ciudad se guarda en `barrio`.
+ */
+export const ZONAS_PAISES = {
+  brasil: { label: "Brasil", pais: "BR" },
+  chile: { label: "Chile", pais: "CL" },
+  peru: { label: "Perú", pais: "PE" },
+  uruguay: { label: "Uruguay", pais: "UY" },
+} as const;
+
+export type ZonaPais = keyof typeof ZONAS_PAISES;
+export type PaisEntrega = "AR" | (typeof ZONAS_PAISES)[ZonaPais]["pais"];
+
+export const esZonaPais = (v: unknown): v is ZonaPais =>
+  typeof v === "string" && Object.hasOwn(ZONAS_PAISES, v);
+
+export const esZonaEntrega = (v: string): boolean => esZonaPais(v) || Object.hasOwn(ZONAS, v);
+
+export const esPaisEntrega = (v: string): v is PaisEntrega =>
+  v === "AR" || Object.values(ZONAS_PAISES).some((z) => z.pais === v);
+
+/** En qué país se entrega. Las provincias argentinas no dicen el país. */
+export function paisDeZonas(zonas: string[]): PaisEntrega {
+  const zona = zonas.find(esZonaPais);
+  return zona ? ZONAS_PAISES[zona].pais : "AR";
+}
+
+/** La zona que corresponde a un país ("CL" → "chile"), si se puede publicar ahí. */
+export const zonaDePais = (pais: string | null): ZonaPais | undefined =>
+  (Object.keys(ZONAS_PAISES) as ZonaPais[]).find((z) => ZONAS_PAISES[z].pais === pais);
+
+const nombreZona = (id: string): string =>
+  esZonaPais(id) ? ZONAS_PAISES[id].label : (ZONAS[id as ZonaId]?.label ?? id);
+
+/**
  * Texto de ubicación para mostrar. Prefiere el barrio, que es más útil que
  * "Ciudad de Buenos Aires"; si no hay, cae al nombre de la zona. Nunca
  * devuelve el identificador crudo.
@@ -173,13 +210,15 @@ export function etiquetaUbicacion(zona: string, barrio?: string | null, tx: Tx =
 /**
  * Texto para varias zonas de entrega: "Palermo y GBA Norte".
  *
- * El barrio se usa para la de CABA, que es donde aporta algo; para las demás
- * alcanza el nombre de la zona.
+ * El barrio se usa para la de CABA y, afuera de Argentina, es la ciudad; para
+ * las demás alcanza el nombre de la zona.
  */
 export function etiquetaZonas(zonas: string[], barrio?: string | null, tx: Tx = txEs): string {
-  const nombres = zonas.map((z) =>
-    z === "caba" && barrio ? barrio : tx(ZONAS[z as ZonaId]?.label ?? z),
-  );
+  const nombres = zonas.map((z) => {
+    if (barrio && z === "caba") return barrio;
+    if (barrio && esZonaPais(z)) return `${barrio}, ${tx(nombreZona(z))}`;
+    return tx(nombreZona(z));
+  });
   if (nombres.length <= 1) return nombres[0] ?? "";
   return tx("{0} y {1}", nombres.slice(0, -1).join(", "), nombres.at(-1));
 }

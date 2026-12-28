@@ -44,3 +44,12 @@ test("el título no lleva teléfonos ni menciones", () => {
 test("si quien vende pidió que no salga, no sale", () => {
   assert.deepEqual(posteosPendientes([pub("1", { en_instagram: false })], AHORA), []);
 });
+
+test("cada país tiene su cola", () => {
+  const lista = [pub("1"), pub("2", { zonas: ["chile"] }), pub("3", { zonas: ["brasil"], titulo: "Careta" })];
+  assert.deepEqual(posteosPendientes(lista, AHORA).map((p) => p.ids), [["1"]]);
+  const chile = posteosPendientes(lista, AHORA, "CL");
+  assert.deepEqual(chile.map((p) => p.ids), [["2"]]);
+  assert.match(chile[0].datos, /Entrega en Chile/);
+  assert.deepEqual(posteosPendientes(lista, AHORA, "PE"), []);
+});

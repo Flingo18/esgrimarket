@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import type { CambioFila } from "@/lib/supabase/database.types";
+import { esZonaEntrega } from "@/lib/geo";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { PAIS_POR_DEFECTO, esPais, normalizarTelefono } from "@/lib/whatsapp";
 
@@ -29,7 +30,7 @@ export async function guardarPerfil(
   const nombre = String(datos.get("nombre") ?? "").trim().slice(0, 60);
   const telefonoCrudo = String(datos.get("telefono") ?? "").trim();
   const salaId = String(datos.get("sala_id") ?? "").trim() || null;
-  const zonas = datos.getAll("zonas_entrega").map(String).filter(Boolean);
+  const zonas = datos.getAll("zonas_entrega").map(String).filter(esZonaEntrega);
   const barrio = String(datos.get("barrio") ?? "").trim() || null;
 
   const cambios: CambioFila<"perfiles"> = {

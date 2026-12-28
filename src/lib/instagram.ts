@@ -1,6 +1,6 @@
 import { agrupar, mostrarTalle, tallesDe, tituloBase, type Agrupable } from "./agrupar.ts";
 import { formatearARS, formatearUSD } from "./dolar.ts";
-import { etiquetaZonas } from "./geo.ts";
+import { etiquetaZonas, paisDeZonas, type PaisEntrega } from "./geo.ts";
 import { ARMAS, ESTADOS } from "./taxonomy.ts";
 
 /** Lo que hace falta de una publicación para armar su posteo. */
@@ -94,10 +94,13 @@ export function cierreDe(p: ParaPostear): string {
  * talle no es un producto nuevo. Y si quien vende pidió que no salga, no sale.
  *
  * Primero lo último que se publicó, así lo nuevo no hace cola atrás de lo viejo.
+ *
+ * Cada país tiene su cuenta y su cola: se filtra antes de agrupar para que el
+ * mismo producto en dos países sean dos posteos.
  */
-export function posteosPendientes(lista: ParaPostear[], ahora: Date): Posteo[] {
+export function posteosPendientes(lista: ParaPostear[], ahora: Date, pais: PaisEntrega = "AR"): Posteo[] {
   const cuando = (p: ParaPostear) => new Date(p.creado_en).getTime();
-  return agrupar(lista)
+  return agrupar(lista.filter((p) => paisDeZonas(p.zonas) === pais))
     .filter((grupo) => grupo.every((p) => p.en_instagram && !p.instagram_en && cuando(p) <= ahora.getTime() - ESPERA_MS))
     .map((grupo) => ({ grupo, primera: grupo.reduce((a, b) => (cuando(b) < cuando(a) ? b : a)) }))
     .sort((a, b) => cuando(b.primera) - cuando(a.primera))

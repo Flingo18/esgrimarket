@@ -9,7 +9,7 @@ import { TorneosProximos } from "@/components/torneos-proximos";
 import { agrupar, esLaBuscada, piezasQueFaltan, primeroLoBasico } from "@/lib/agrupar";
 import { obtenerCotizacion } from "@/lib/dolar";
 import { LIMITE_LISTADO, listarPublicaciones, type Filtros as TipoFiltros } from "@/lib/publicaciones";
-import { ZONAS } from "@/lib/geo";
+import { ZONAS, ZONAS_PAISES } from "@/lib/geo";
 import { ARMAS, CATEGORIAS, MANOS } from "@/lib/taxonomy";
 
 const ORDENES = { reciente: 1, barato: 1, caro: 1 };
@@ -40,7 +40,7 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
     categoria: elegido("categoria", CATEGORIAS),
     arma: elegido("arma", ARMAS),
     mano: elegido("mano", MANOS),
-    zona: elegido("zona", ZONAS),
+    zona: elegido("zona", { ...ZONAS, ...ZONAS_PAISES }),
     orden: elegido("orden", ORDENES),
   };
 
