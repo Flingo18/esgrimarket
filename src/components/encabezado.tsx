@@ -5,6 +5,7 @@ import { cerrarSesion } from "@/acciones/auth";
 import { DesplegableIdioma, SelectorIdioma } from "@/components/idioma";
 import { EnlaceSeccion } from "@/components/enlace-seccion";
 import { Logo } from "@/components/logo";
+import { corteRenovar } from "@/lib/renovar";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 /** Correcciones que esta persona todavía puede avalar. */
@@ -30,6 +31,23 @@ async function porAvalar(
   return abiertas.filter((c) => !yaVotadas.has(c.id)).length;
 }
 
+/** Lo que publicó hace más de 45 días y no renovó. Lo mismo que `hayQueRenovar`. */
+async function porRenovar(
+  supabase: Awaited<ReturnType<typeof crearClienteServidor>>,
+  usuario: string,
+): Promise<number> {
+  const corte = corteRenovar();
+  const { count } = await supabase
+    .from("publicaciones")
+    .select("id", { count: "exact", head: true })
+    .eq("autor_id", usuario)
+    .eq("situacion", "activa")
+    .eq("es_oficial", false)
+    .lt("creado_en", corte)
+    .or(`renovada_en.is.null,renovada_en.lt.${corte}`);
+  return count ?? 0;
+}
+
 export async function Encabezado() {
   const tx = await traductor();
   const supabase = await crearClienteServidor();
@@ -44,9 +62,12 @@ export async function Encabezado() {
   // El contador es lo que hace que alguien entre a avalar: una cola escondida
   // no la drena nadie. Sólo cuenta lo que esta persona todavía puede avalar,
   // porque un número que no baja cuando hacés algo deja de significar nada.
-  const pendientes = user ? await porAvalar(supabase, user.id) : 0;
+  const [pendientes, viejas] = user
+    ? await Promise.all([porAvalar(supabase, user.id), porRenovar(supabase, user.id)])
+    : [0, 0];
 
   return (
+    <>
     <header className="sobre-album sticky top-0 z-40 bg-album text-white">
       {/* En el celular van dos renglones: las secciones no entran al lado del
           logo y empujaban toda la página más ancha que la pantalla. */}
@@ -142,5 +163,17 @@ export async function Encabezado() {
         </div>
       </div>
     </header>
+    {/* Afuera del encabezado, que queda fijo: así no tapa pantalla al bajar. */}
+    {viejas > 0 && (
+      <Link
+        href="/mis-publicaciones"
+        className="block bg-[#b42318] px-4 py-2.5 text-center text-sm font-medium text-white hover:underline underline-offset-4"
+      >
+        {viejas === 1
+          ? tx("Tenés una publicación de hace más de 45 días. Renovala o retirala.")
+          : tx("Tenés {0} publicaciones de hace más de 45 días. Renovalas o retiralas.", viejas)}
+      </Link>
+    )}
+    </>
   );
 }

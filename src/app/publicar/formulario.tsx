@@ -143,6 +143,9 @@ export type PublicacionEditable = {
   barrio: string | null;
   sala_entrega_id: string | null;
   url_contacto: string | null;
+  en_instagram: boolean;
+  /** Ya se posteó: elegir que no salga no lo baja. */
+  ya_en_instagram: boolean;
   fotos: string[];
 };
 
@@ -908,10 +911,25 @@ export function FormularioPublicar({
         </p>
       )}
 
-      {!editando && (
+      {inicial?.ya_en_instagram ? (
         <p className="text-sm text-texto-suave">
-          {tx("Al publicar, el título, el precio y la primera foto también salen en el Instagram de Esgrimarket.")}
+          {tx("Ya salió en el Instagram de Esgrimarket. Si querés que lo saquemos, escribinos.")}
         </p>
+      ) : (
+        <label className="flex items-start gap-3 cursor-pointer rounded-xl border border-texto-suave/50 px-4 py-3 hover:border-acento">
+          <input
+            type="checkbox"
+            name="en_instagram"
+            defaultChecked={inicial?.en_instagram ?? true}
+            className="mt-0.5 size-5 shrink-0 accent-acento"
+          />
+          <span>
+            <span className="font-medium">{tx("Mostrarla también en el Instagram de Esgrimarket")}</span>
+            <span className="block text-sm text-texto-suave">
+              {tx("Salen el título, el precio, la zona y la primera foto. Tu nombre y tu teléfono no.")}
+            </span>
+          </span>
+        </label>
       )}
 
       <button

@@ -8,7 +8,7 @@ const pub = (id: string, otros: Partial<ParaPostear> = {}): ParaPostear => ({
   id, autor_id: "a", titulo: "Guante", categoria: "ropa", tipo: "guantes",
   armas_compatibles: ["florete"], es_electrica: null, talle: null, mano: "indistinto", marca: null,
   estado: "nuevo", moneda_base: "USD", empunadura: null, nivel_proteccion: null,
-  monto: 13, zonas: ["caba"], creado_en: "2027-01-05T00:00:00Z", instagram_en: null, ...otros,
+  monto: 13, zonas: ["caba"], creado_en: "2027-01-05T00:00:00Z", instagram_en: null, en_instagram: true, ...otros,
 });
 
 test("los talles de un mismo producto son un solo posteo", () => {
@@ -39,4 +39,8 @@ test("el título no lleva teléfonos ni menciones", () => {
   assert.equal(tituloLimpio("Careta 350N WhatsApp 11 5555-4444"), "Careta 350N WhatsApp");
   assert.equal(tituloLimpio("@juan careta"), "juan careta");
   assert.equal(precioDe([pub("1")]), "US$ 13");
+});
+
+test("si quien vende pidió que no salga, no sale", () => {
+  assert.deepEqual(posteosPendientes([pub("1", { en_instagram: false })], AHORA), []);
 });

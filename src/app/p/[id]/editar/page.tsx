@@ -28,7 +28,7 @@ export default async function PaginaEditar({ params }: PageProps<"/p/[id]/editar
     supabase
       .from("publicaciones")
       .select(
-        "id, autor_id, titulo, descripcion, categoria, tipo, armas_compatibles, es_electrica, empunadura, talle, nivel_proteccion, mano, marca, anio, estado, moneda_base, monto, unidades, zonas, barrio, sala_entrega_id, url_contacto, fotos(path, orden)",
+        "id, autor_id, titulo, descripcion, categoria, tipo, armas_compatibles, es_electrica, empunadura, talle, nivel_proteccion, mano, marca, anio, estado, moneda_base, monto, unidades, zonas, barrio, sala_entrega_id, url_contacto, en_instagram, instagram_en, fotos(path, orden)",
       )
       .eq("id", id)
       .single(),
@@ -69,6 +69,8 @@ export default async function PaginaEditar({ params }: PageProps<"/p/[id]/editar
     barrio: p.barrio,
     sala_entrega_id: p.sala_entrega_id,
     url_contacto: p.url_contacto,
+    en_instagram: p.en_instagram,
+    ya_en_instagram: p.instagram_en !== null,
     fotos: [...p.fotos].sort((a, b) => a.orden - b.orden).map((f) => f.path),
   };
 

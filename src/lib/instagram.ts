@@ -4,7 +4,7 @@ import { etiquetaZonas } from "./geo.ts";
 import { ARMAS, ESTADOS } from "./taxonomy.ts";
 
 /** Lo que hace falta de una publicación para armar su posteo. */
-export type ParaPostear = Agrupable & { monto: number; zonas: string[]; creado_en: string; instagram_en: string | null };
+export type ParaPostear = Agrupable & { monto: number; zonas: string[]; creado_en: string; instagram_en: string | null; en_instagram: boolean };
 
 export type Posteo = {
   id: string;
@@ -91,14 +91,14 @@ export function cierreDe(p: ParaPostear): string {
  *
  * Se agrupa igual que en la portada: ocho talles del mismo guante son un
  * posteo y no ocho. Si alguno del grupo ya salió, el grupo ya salió: sumar un
- * talle no es un producto nuevo.
+ * talle no es un producto nuevo. Y si quien vende pidió que no salga, no sale.
  *
  * Primero lo último que se publicó, así lo nuevo no hace cola atrás de lo viejo.
  */
 export function posteosPendientes(lista: ParaPostear[], ahora: Date): Posteo[] {
   const cuando = (p: ParaPostear) => new Date(p.creado_en).getTime();
   return agrupar(lista)
-    .filter((grupo) => grupo.every((p) => !p.instagram_en && cuando(p) <= ahora.getTime() - ESPERA_MS))
+    .filter((grupo) => grupo.every((p) => p.en_instagram && !p.instagram_en && cuando(p) <= ahora.getTime() - ESPERA_MS))
     .map((grupo) => ({ grupo, primera: grupo.reduce((a, b) => (cuando(b) < cuando(a) ? b : a)) }))
     .sort((a, b) => cuando(b.primera) - cuando(a.primera))
     .map(({ grupo, primera }) => ({

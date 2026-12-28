@@ -272,7 +272,7 @@ export async function crearPublicacion(
 
   const { data: creada, error } = await supabase
     .from("publicaciones")
-    .insert({ ...campos, autor_id: user.id })
+    .insert({ ...campos, autor_id: user.id, en_instagram: datos.get("en_instagram") === "on" })
     .select("id")
     .single();
 
@@ -378,7 +378,7 @@ export async function actualizarPublicacion(
   // en el código que acá nadie edita lo ajeno.
   const { error } = await supabase
     .from("publicaciones")
-    .update(campos)
+    .update({ ...campos, en_instagram: datos.get("en_instagram") === "on" })
     .eq("id", id)
     .eq("autor_id", user.id);
 
@@ -420,8 +420,21 @@ export async function marcarVendida(datos: FormData) {
   const supabase = await crearClienteServidor();
   const id = String(datos.get("id") ?? "");
   await supabase.from("publicaciones").update({ situacion: "vendida" }).eq("id", id);
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   revalidatePath("/mis-publicaciones");
+}
+
+/** "La sigo vendiendo": deja de pedirle que la renueve por otros 45 días. */
+export async function renovar(datos: FormData) {
+  const supabase = await crearClienteServidor();
+  const id = String(datos.get("id") ?? "");
+  await supabase
+    .from("publicaciones")
+    .update({ renovada_en: new Date().toISOString() })
+    .eq("id", id)
+    .eq("situacion", "activa");
+  // El aviso rojo está en el encabezado, o sea en todas las páginas.
+  revalidatePath("/", "layout");
 }
 
 /**
@@ -467,6 +480,7 @@ export async function reactivar(datos: FormData) {
       // caería del sitio en silencio en cada renovación.
       aviso_por_vencer_en: null,
       aviso_vencida_en: null,
+      renovada_en: new Date().toISOString(),
     })
     .eq("id", id);
 
