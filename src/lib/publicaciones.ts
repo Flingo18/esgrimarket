@@ -111,6 +111,31 @@ export async function listarPublicaciones(
   return conDestacadas(lista);
 }
 
+export type PublicacionEnMapa = PublicacionListada & {
+  lat_aprox: number | null;
+  lng_aprox: number | null;
+  salas: { lat: number | null; lng: number | null } | null;
+};
+
+/**
+ * Lo que se puede dibujar en el mapa: tiene una zona propia o se entrega en una
+ * sala. Se filtra después, en memoria, para poder decir cuántas hay de cada cosa.
+ */
+export async function listarParaMapa(): Promise<PublicacionEnMapa[]> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase
+    .from("publicaciones")
+    .select(`${COLUMNAS_TARJETA}, lat_aprox, lng_aprox, salas(lat, lng)`)
+    // Igual que en el listado: la RLS le deja ver a un admin lo vendido.
+    .eq("situacion", "activa")
+    .gt("vence_en", new Date().toISOString())
+    .or("lat_aprox.not.is.null,sala_entrega_id.not.is.null")
+    .order("creado_en", { ascending: false })
+    .limit(1000);
+  if (error) console.error("Error listando el mapa:", error.message);
+  return (data ?? []) as unknown as PublicacionEnMapa[];
+}
+
 /** Dónde está todo lo que se puede ver, para armar el filtro por lugar. */
 export async function listarLugares(): Promise<Lugar[]> {
   const supabase = await crearClienteServidor();

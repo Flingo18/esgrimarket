@@ -97,6 +97,8 @@ export function ordenarVariantes<T extends Agrupable>(grupo: T[]): T[] {
   );
 }
 
+export const ordenarTalles = (talles: string[]) => [...talles].sort((a, b) => pesoTalle(a) - pesoTalle(b));
+
 /** "Xs" se cargó así alguna vez: los talles de letra van en mayúscula. */
 export function mostrarTalle(talle: string): string {
   return LETRAS.includes(talle.toUpperCase()) ? talle.toUpperCase() : talle;

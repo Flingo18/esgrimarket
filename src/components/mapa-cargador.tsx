@@ -24,5 +24,6 @@ const Mapa = dynamic(() => import("./mapa"), {
 export function MapaCargador(props: { salas: SalaMapa[]; zonas: ZonaMapa[]; encuadre: Encuadre }) {
   // Leaflet sólo mira el centro al crearse: con otra `key` se arma de nuevo.
   const { centro, zoom } = props.encuadre;
-  return <Mapa key={`${centro.lat},${centro.lng},${zoom}`} {...props} />;
+  const puntos = props.zonas.map((z) => z.id).join("|");
+  return <Mapa key={`${centro.lat},${centro.lng},${zoom},${puntos}`} {...props} />;
 }

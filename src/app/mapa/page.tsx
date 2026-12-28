@@ -5,9 +5,25 @@ import Link from "next/link";
 
 import { MapaCargador } from "@/components/mapa-cargador";
 import type { SalaMapa, ZonaMapa } from "@/components/mapa";
+import { FiltrosMapa, type CampoMapa } from "@/components/filtros-mapa";
+import { TarjetaPublicacion, detalle, rango } from "@/components/tarjeta-publicacion";
+import { agrupar, primeroLoBasico, tituloBase } from "@/lib/agrupar";
+import { obtenerCotizacion } from "@/lib/dolar";
 import {
+  ESTADOS_MAPA,
+  cuantasCon,
+  filtrarMapa,
+  filtroMapaDesdeURL,
+  tallesDelMapa,
+  type FiltroMapa,
+} from "@/lib/filtro-mapa";
+import { listarParaMapa, type PublicacionEnMapa } from "@/lib/publicaciones";
+import {
+  ARMAS,
   CATEGORIAS,
+  ESTADOS,
   TIPOS_POR_CATEGORIA,
+  metaTipo,
   type Categoria,
 } from "@/lib/taxonomy";
 import {
@@ -37,39 +53,22 @@ export default async function PaginaMapa({
   const tx = await traductor();
   const params = await searchParams;
   const ver = params.ver === "productos" ? "productos" : "salas";
-  // El valor viene como "categoria" o "categoria:tipo": un solo control da
-  // las dos granularidades sin dos desplegables que dependan entre sí.
-  const que = typeof params.que === "string" ? params.que : "";
-  const [catCruda, tipoCrudo = ""] = que.split(":");
-  const categoria = catCruda in CATEGORIAS ? (catCruda as Categoria) : null;
-  const tipo =
-    categoria && tipoCrudo in TIPOS_POR_CATEGORIA[categoria] ? tipoCrudo : "";
+  const filtro = filtroMapaDesdeURL(params);
+  const hayFiltros = Object.values(filtro).some(Boolean);
 
   const pais = paisDelMapa(params.pais, (await headers()).get("x-vercel-ip-country"));
   const nombreDelPais = pais === TODOS ? tx("Latinoamérica") : tx(PAISES_SALAS[pais].nombre);
 
   const supabase = await crearClienteServidor();
 
-  const [{ data: todasLasSalas }, { data: publicaciones }] = await Promise.all([
+  const [{ data: todasLasSalas }, todas, cotizacion] = await Promise.all([
     supabase
       .from("salas")
       .select("id, nombre, direccion, barrio, telefono, lat, lng, pais")
       .eq("activa", true)
       .order("nombre"),
-    // La RLS ya limita a lo activo, no vencido y con foto.
-    //
-    // Entra lo que tenga una zona propia O una sala de entrega: lo que se
-    // entrega en una sala tiene un punto perfectamente bueno, el de la sala,
-    // y antes quedaba fuera del mapa por no traer coordenada propia.
-    (() => {
-      let q = supabase
-        .from("publicaciones")
-        .select("id, titulo, categoria, tipo, lat_aprox, lng_aprox, salas(lat, lng)")
-        .or("lat_aprox.not.is.null,sala_entrega_id.not.is.null");
-      if (categoria) q = q.eq("categoria", categoria);
-      if (tipo) q = q.eq("tipo", tipo);
-      return q.order("creado_en", { ascending: false });
-    })(),
+    ver === "productos" ? listarParaMapa() : [],
+    ver === "productos" ? obtenerCotizacion() : null,
   ]);
 
   const salas = (todasLasSalas ?? []).filter((s) => pais === TODOS || s.pais === pais);
@@ -85,40 +84,105 @@ export default async function PaginaMapa({
   // Una publicación puede entregarse en más de un lugar: donde está quien
   // vende y, si la eligió, la sala. Se dibujan todos, agrupados por punto,
   // porque veinte círculos en la misma coordenada se ven como uno.
-  const porPunto = new Map<string, ZonaMapa>();
+  const puntosDe = (p: PublicacionEnMapa) =>
+    [
+      { lat: p.lat_aprox, lng: p.lng_aprox },
+      { lat: p.salas?.lat ?? null, lng: p.salas?.lng ?? null },
+    ].flatMap(({ lat, lng }) => (lat !== null && lng !== null ? [{ lat, lng }] : []));
 
-  const sumar = (
-    lat: number | null,
-    lng: number | null,
-    p: { id: string; titulo: string },
-  ) => {
-    if (lat === null || lng === null) return;
-    // Cuatro decimales son ~11 m: dos puntos más cerca que eso son el mismo
-    // lugar a los efectos de un círculo de 500 m de radio.
-    const clave = `${lat.toFixed(4)},${lng.toFixed(4)}`;
-    const punto = porPunto.get(clave) ?? { id: clave, lat, lng, publicaciones: [] };
-    if (!punto.publicaciones.some((x) => x.id === p.id)) {
-      punto.publicaciones.push({ id: p.id, titulo: p.titulo });
+  // La consulta deja entrar lo que se entrega en una sala, pero una sala sin
+  // coordenada no da punto: eso no va bajo un título que dice "en el mapa".
+  const dibujables = todas.filter((p) => puntosDe(p).length > 0);
+  const elegidas = filtrarMapa(dibujables, filtro);
+  // Los talles de lo mismo van juntos, como en el inicio.
+  const grupos = agrupar(primeroLoBasico(elegidas));
+
+  const porPunto = new Map<string, { lat: number; lng: number; lista: PublicacionEnMapa[] }>();
+  for (const p of elegidas) {
+    for (const { lat, lng } of puntosDe(p)) {
+      // Cuatro decimales son ~11 m: dos puntos más cerca que eso son el mismo
+      // lugar a los efectos de un círculo de 500 m de radio.
+      const clave = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+      const punto = porPunto.get(clave) ?? { lat, lng, lista: [] };
+      if (!punto.lista.includes(p)) punto.lista.push(p);
+      porPunto.set(clave, punto);
     }
-    porPunto.set(clave, punto);
-  };
-
-  for (const p of publicaciones ?? []) {
-    const sala = p.salas as { lat: number | null; lng: number | null } | null;
-    sumar(p.lat_aprox, p.lng_aprox, p);
-    sumar(sala?.lat ?? null, sala?.lng ?? null, p);
   }
+  const zonas: ZonaMapa[] = [...porPunto].map(([id, { lat, lng, lista }]) => ({
+    id,
+    lat,
+    lng,
+    productos: agrupar(primeroLoBasico(lista)).map((g) => ({
+      id: g.reduce((a, b) => (b.monto < a.monto ? b : a)).id,
+      titulo: tituloBase(g[0].titulo),
+      detalle: [detalle(g, tx), tx(ESTADOS[g[0].estado as keyof typeof ESTADOS])].filter(Boolean).join(" · "),
+      precio: rango(g.map((p) => p.monto), g[0].moneda_base === "USD", tx),
+    })),
+  }));
 
-  const zonas: ZonaMapa[] = [...porPunto.values()];
-
-  // Los ids que de verdad quedaron dibujados. La consulta deja entrar lo que
-  // se entrega en una sala, pero una sala sin coordenada no da punto: esas
-  // publicaciones no se pueden mostrar bajo un título que dice "en el mapa".
-  const idsDibujadas = new Set(
-    zonas.flatMap((z) => z.publicaciones.map((p) => p.id)),
-  );
-  const cuantasPublicaciones = idsDibujadas.size;
-  const enElMapa = (publicaciones ?? []).filter((p) => idsDibujadas.has(p.id));
+  // Lo que queda en cero se muestra igual: si "Guante" desapareciera con
+  // "Usado" elegido, parecería que no hay guantes.
+  const conCuenta = (clave: keyof FiltroMapa, opciones: [string, string][]) =>
+    opciones.map(([id, texto]) => ({ id, texto: `${texto} (${cuantasCon(dibujables, filtro, clave, id)})` }));
+  const [catElegida, tipoElegido] = (filtro.que ?? "").split(":");
+  const esLargo = Boolean(tipoElegido) && metaTipo(catElegida as Categoria, tipoElegido)?.talle === "cable";
+  const talles = tallesDelMapa(dibujables, filtro);
+  // El talle cambia con el producto: al contar productos no se tiene en cuenta.
+  const sinTalle = { ...filtro, talle: undefined };
+  const campos: CampoMapa[] = [
+    {
+      nombre: "que",
+      etiqueta: tx("Qué producto"),
+      todas: tx("Todos los productos"),
+      valor: filtro.que,
+      opciones: [],
+      grupos: (Object.keys(CATEGORIAS) as Categoria[]).flatMap((cat) => {
+        const opciones = [
+          [cat, `${tx("Todo de")} ${tx(CATEGORIAS[cat]).toLowerCase()}`],
+          ...Object.entries(TIPOS_POR_CATEGORIA[cat]).map(([t, meta]) => [`${cat}:${t}`, tx(meta.label)]),
+        ].flatMap(([id, texto]) => {
+          const existe = cuantasCon(dibujables, {}, "que", id) > 0 || filtro.que === id;
+          return existe ? [{ id, texto: `${texto} (${cuantasCon(dibujables, sinTalle, "que", id)})` }] : [];
+        });
+        return opciones.length > 0 ? [{ titulo: tx(CATEGORIAS[cat]), opciones }] : [];
+      }),
+    },
+    {
+      nombre: "arma",
+      etiqueta: tx("Arma"),
+      todas: tx("Todas las armas"),
+      valor: filtro.arma,
+      opciones: conCuenta("arma", Object.entries(ARMAS).map(([id, l]) => [id, tx(l)])),
+    },
+    {
+      nombre: "mano",
+      etiqueta: tx("Mano"),
+      todas: tx("Cualquier mano"),
+      valor: filtro.mano,
+      opciones: conCuenta("mano", [["diestro", tx("Diestro")], ["zurdo", tx("Zurdo")]]),
+    },
+    {
+      nombre: "estado",
+      etiqueta: tx("Estado"),
+      todas: tx("Nuevo y usado"),
+      valor: filtro.estado,
+      opciones: conCuenta("estado", Object.entries(ESTADOS_MAPA).map(([id, e]) => [id, tx(e.label)])),
+    },
+    {
+      nombre: "talle",
+      etiqueta: esLargo ? tx("Largo del cable") : tx("Talle"),
+      // Cada producto tiene su escala: mezclar guantes 8 con chaquetas 42 confunde.
+      todas: !tipoElegido
+        ? tx("Talle: elegí producto")
+        : talles.length === 0
+          ? tx("Sin talles")
+          : esLargo
+            ? tx("Todos los largos")
+            : tx("Todos los talles"),
+      valor: filtro.talle,
+      opciones: conCuenta("talle", talles.map((t) => [t, tx(t)])),
+    },
+  ];
 
   // Las correcciones pendientes de cada sala, en una consulta y no una por
   // fila. Las salas no tienen ficha propia como los torneos, así que acá se
@@ -162,7 +226,7 @@ export default async function PaginaMapa({
               ).map(([v, etiqueta]) => (
                 <Link
                   key={v}
-                  href={v === "salas" ? "/mapa" : `/mapa?ver=productos${que ? `&que=${encodeURIComponent(que)}` : ""}`}
+                  href={v === "salas" ? "/mapa" : "/mapa?ver=productos"}
                   scroll={false}
                   aria-current={ver === v ? "true" : undefined}
                   className={`min-h-11 flex items-center rounded-full px-5 font-bold ${
@@ -176,33 +240,14 @@ export default async function PaginaMapa({
 
             {ver === "productos" ? (
               <>
-                <form key={que} className="mt-4 flex gap-2">
-                  <input type="hidden" name="ver" value="productos" />
-                  <select
-                    name="que"
-                    aria-label={tx("Qué producto")}
-                    defaultValue={que}
-                    className="papel min-h-11 min-w-0 flex-1 rounded-xl px-3.5 text-base"
-                  >
-                    <option value="">{tx("Todos los productos")}</option>
-                    {(Object.keys(CATEGORIAS) as Categoria[]).map((cat) => (
-                      <optgroup key={cat} label={tx(CATEGORIAS[cat])}>
-                        <option value={cat}>{tx("Todo de")} {tx(CATEGORIAS[cat]).toLowerCase()}</option>
-                        {Object.entries(TIPOS_POR_CATEGORIA[cat]).map(([t, meta]) => (
-                          <option key={`${cat}:${t}`} value={`${cat}:${t}`}>
-                            {tx(meta.label)}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                  <button
-                    type="submit"
-                    className="min-h-11 rounded-xl bg-white text-tinta font-extrabold px-4 hover:bg-amarillo"
-                  >
-                    {tx("Filtrar")}
-                  </button>
-                </form>
+                <FiltrosMapa campos={campos} />
+                {hayFiltros && (
+                  <p className="mt-3">
+                    <Link href="/mapa?ver=productos" scroll={false} className={enlaceBlanco}>
+                      {tx("Quitar filtros")}
+                    </Link>
+                  </p>
+                )}
                 <p className="mt-4 max-w-[44ch]">
                   {tx("El círculo es la zona aproximada de entrega, no el domicilio de nadie: el punto viene corrido al azar a 500 metros.")}
                 </p>
@@ -254,7 +299,7 @@ export default async function PaginaMapa({
             <MapaCargador
               salas={ver === "salas" ? conMapa : []}
               zonas={ver === "productos" ? zonas : []}
-              // Los productos se entregan todos en Argentina.
+              // Con productos se ajusta a donde están; esto es para cuando no hay.
               encuadre={
                 ver === "productos"
                   ? PAISES_SALAS.AR
@@ -360,17 +405,15 @@ export default async function PaginaMapa({
           </section>
         ) : (
           <section className="mt-12">
-            {/* Cuenta PUBLICACIONES, no puntos: `zonas` agrupa por coordenada,
-                así que usarlo acá decía "2 publicaciones" sobre una lista de
-                veintiuna. El título tiene que dar el mismo número que la lista
-                que encabeza. */}
             <h2 className="text-3xl sm:text-4xl font-black tracking-[-0.02em]">
-              {cuantasPublicaciones === 0
+              {grupos.length === 0
                 ? tx("Sin publicaciones para mostrar")
-                : tx("{0} {1} en el mapa", cuantasPublicaciones, cuantasPublicaciones === 1 ? tx("publicación") : tx("publicaciones"))}
+                : grupos.length === 1
+                  ? tx("1 producto en el mapa")
+                  : tx("{0} productos en el mapa", grupos.length)}
             </h2>
 
-            {cuantasPublicaciones === 0 ? (
+            {grupos.length === 0 ? (
               <p className="mt-3 max-w-[60ch] text-lg">
                 {tx("Puede ser por el filtro, o porque las publicaciones de ese tipo no cargaron zona de entrega.")}{" "}
                 <Link href="/mapa?ver=productos" className={enlaceBlanco}>
@@ -378,21 +421,10 @@ export default async function PaginaMapa({
                 </Link>
               </p>
             ) : (
-              <ul className="mt-5 grid gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
-                {enElMapa.map((p) => (
-                  <li key={p.id} className="grid">
-                    <Link href={`/p/${p.id}`} className="papel figurita block rounded-2xl p-4">
-                      <span className="block text-lg font-extrabold leading-[1.15] text-balance">
-                        {p.titulo}
-                      </span>
-                      <span className="mt-1 block text-texto-suave">
-                        {tx(
-                          TIPOS_POR_CATEGORIA[p.categoria as Categoria]?.[p.tipo]?.label ??
-                            CATEGORIAS[p.categoria as Categoria] ??
-                            p.categoria,
-                        )}
-                      </span>
-                    </Link>
+              <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5">
+                {grupos.map((g) => (
+                  <li key={g[0].id} className="grid">
+                    <TarjetaPublicacion grupo={g} cotizacion={cotizacion} />
                   </li>
                 ))}
               </ul>

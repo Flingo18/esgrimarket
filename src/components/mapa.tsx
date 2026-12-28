@@ -30,7 +30,8 @@ export type ZonaMapa = {
   id: string;
   lat: number;
   lng: number;
-  publicaciones: { id: string; titulo: string }[];
+  /** Cada uno con todos sus talles adentro, ya escrito para leer. */
+  productos: { id: string; titulo: string; detalle: string; precio: string }[];
 };
 
 /**
@@ -65,8 +66,13 @@ export default function Mapa({
   const tx = useTx();
   return (
     <MapContainer
-      center={[encuadre.centro.lat, encuadre.centro.lng]}
-      zoom={encuadre.zoom}
+      // Con productos, el mapa abre justo donde están.
+      {...(zonas.length > 0
+        ? {
+            bounds: zonas.map((z): [number, number] => [z.lat, z.lng]),
+            boundsOptions: { padding: [48, 48], maxZoom: 13 },
+          }
+        : { center: [encuadre.centro.lat, encuadre.centro.lng], zoom: encuadre.zoom })}
       scrollWheelZoom={false}
       className="h-[60vh] lg:h-[70vh] min-h-90 w-full rounded-2xl z-0"
     >
@@ -128,31 +134,22 @@ export default function Mapa({
         >
           <Popup>
             <strong>
-              {z.publicaciones.length === 1
-                ? z.publicaciones[0].titulo
-                : tx("{0} publicaciones se entregan acá", z.publicaciones.length)}
+              {z.productos.length === 1
+                ? tx("Zona aproximada de entrega")
+                : tx("{0} productos se entregan acá", z.productos.length)}
             </strong>
-            <br />
-            {tx("Zona aproximada de entrega")}
-            {z.publicaciones.length === 1 ? (
-              <>
-                <br />
-                <a href={`/p/${z.publicaciones[0].id}`}>{tx("Ver publicación")}</a>
-              </>
-            ) : (
-              // Una lista corta y con tope: el globo del mapa es chico y
-              // veinte renglones lo vuelven inusable.
-              <ul style={{ margin: "6px 0 0", paddingLeft: 16 }}>
-                {z.publicaciones.slice(0, 6).map((p) => (
-                  <li key={p.id}>
-                    <a href={`/p/${p.id}`}>{p.titulo}</a>
-                  </li>
-                ))}
-                {z.publicaciones.length > 6 && (
-                  <li>{tx("y")} {z.publicaciones.length - 6} {tx("más")}</li>
-                )}
-              </ul>
-            )}
+            {/* Con altura fija y barra: veinte productos no entran en el globo. */}
+            <ul className="mt-1.5 max-h-52 w-56 divide-y divide-borde overflow-y-auto pr-2">
+              {z.productos.map((p) => (
+                <li key={p.id} className="py-1.5">
+                  <a href={`/p/${p.id}`} className="block">
+                    <strong className="block">{p.titulo}</strong>
+                    <span className="block text-texto-suave">{p.detalle}</span>
+                    <span className="block font-bold text-texto">{p.precio}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </Popup>
         </Circle>
       ))}

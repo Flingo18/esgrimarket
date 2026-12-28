@@ -11,7 +11,7 @@ import { urlFoto, type PublicacionListada } from "@/lib/publicaciones";
 import { ARMAS, ESTADOS, MANOS, metaTipo, type Categoria, type Moneda } from "@/lib/taxonomy";
 
 /** "US$ 79 a 91": repetir la moneda no entra en media pantalla de celular. */
-function rango(montos: number[], enUSD: boolean, tx: Tx): string {
+export function rango(montos: number[], enUSD: boolean, tx: Tx): string {
   const formatear = (n: number) => (enUSD ? formatearUSD(n, tx.region) : formatearARS(n, tx.region));
   const min = Math.min(...montos);
   const max = Math.max(...montos);
@@ -53,7 +53,7 @@ function PrecioGrupo({
 }
 
 /** Qué cambia entre las publicaciones del grupo, o el dato si hay una sola. */
-function detalle(grupo: PublicacionListada[], tx: Tx): string {
+export function detalle(grupo: PublicacionListada[], tx: Tx): string {
   const p = grupo[0];
   const meta = metaTipo(p.categoria as Categoria, p.tipo);
   const talles = tallesDe(grupo);
