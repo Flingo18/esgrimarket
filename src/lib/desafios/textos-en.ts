@@ -91,7 +91,7 @@ const desafios: Textos["desafios"] = {
     desafiar: "Challenge",
     abierto: "Open challenge",
     noSePuede: "Can't challenge",
-    soloEl: "Your age category doesn't let you challenge this person, but they can challenge you.",
+    soloEl: "Your age category doesn't let you challenge this person, but they can challenge you. If you know them, ask them to challenge you.",
     enviado: "Challenge sent.",
   },
   perfilRival: {

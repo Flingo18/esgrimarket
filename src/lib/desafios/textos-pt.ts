@@ -91,7 +91,7 @@ const desafios: Textos["desafios"] = {
     desafiar: "Desafiar",
     abierto: "Desafio aberto",
     noSePuede: "Não dá para desafiar",
-    soloEl: "Pela categoria você não pode desafiar esta pessoa, mas ela pode desafiar você.",
+    soloEl: "Pela categoria você não pode desafiar esta pessoa, mas ela pode desafiar você. Se você a conhece, peça que ela desafie você.",
     enviado: "Desafio enviado.",
   },
   perfilRival: {
