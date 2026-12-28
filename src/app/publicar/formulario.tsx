@@ -649,7 +649,7 @@ export function FormularioPublicar({
         etiqueta={tx("¿Dónde lo entregás?")}
         error={errorDe("zonas")}
         ayuda={
-          zonasDelPerfil.length > 0 && !inicial
+          pais !== "AR" ? undefined : zonasDelPerfil.length > 0 && !inicial
             ? tx("Vienen marcadas las de tu perfil. Podés recortarlas para esta publicación.")
             : tx("Podés marcar más de una.")
         }
