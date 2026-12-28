@@ -52,7 +52,7 @@ export default async function PaginaPrivacidad() {
         </p>
         <p>
           <strong className="text-texto">{tx("Tus publicaciones")}</strong>{tx(": título, descripción, características, precio y fotos. Eso es público, es el sentido de la app.")}{" "}
-          {tx("Lo que publicás también sale en el Instagram de Esgrimarket, con el título, el precio, la zona y la primera foto. Tu nombre y tu teléfono no. Una herramienta de IA escribe la frase que lo acompaña. Borrar la publicación no borra ese posteo: escribinos y lo sacamos.")}
+          {tx("Si al publicar dejás marcada la opción, también sale en el Instagram de Esgrimarket, con el título, el precio, la zona y la primera foto. Tu nombre y tu teléfono no. Una herramienta de IA escribe la frase que lo acompaña. Borrar la publicación no borra ese posteo: escribinos y lo sacamos.")}
         </p>
         <p>
           <strong className="text-texto">{tx("Cuántas veces")}</strong> {tx("alguien apretó el botón de WhatsApp en cada publicación tuya. Es un número, no guardamos quién fue.")}
@@ -129,7 +129,7 @@ export default async function PaginaPrivacidad() {
 
       <Seccion titulo={tx("Cuánto tiempo")}>
         <p>
-          {tx("Las publicaciones vencen a los 45 días y dejan de mostrarse. Podés borrarlas antes cuando quieras.")}
+          {tx("Las publicaciones quedan hasta que las marcás como vendidas o las borrás. A los 45 días te preguntamos si la seguís vendiendo.")}
         </p>
         <p>
           {tx("Tus datos de cuenta quedan mientras la cuenta exista. Si la borrás, se va todo: publicaciones, fotos, teléfono y mail.")}

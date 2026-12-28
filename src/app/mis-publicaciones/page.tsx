@@ -4,11 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { marcarVendida, reactivar } from "@/acciones/publicar";
+import { marcarVendida, reactivar, renovar } from "@/acciones/publicar";
 import { BotonBorrar } from "@/components/boton-borrar";
 import { Precio } from "@/components/precio";
 import { obtenerCotizacion } from "@/lib/dolar";
 import { urlFoto } from "@/lib/publicaciones";
+import { hayQueRenovar } from "@/lib/renovar";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -55,7 +56,7 @@ export default async function MisPublicaciones({
     supabase
       .from("publicaciones")
       .select(
-        "id, titulo, moneda_base, monto, situacion, vence_en, contactos, creado_en, fotos(path, orden)",
+        "id, titulo, moneda_base, monto, situacion, vence_en, contactos, creado_en, renovada_en, es_oficial, fotos(path, orden)",
       )
       .eq("autor_id", user.id)
       .order("creado_en", { ascending: false }),
@@ -134,6 +135,7 @@ export default async function MisPublicaciones({
             // now()`. Sin esto la pantalla diría "Activa" sobre algo que no
             // ve nadie.
             const caduca = p.situacion === "vencida" || dias <= 0;
+            const vieja = hayQueRenovar(p);
 
             return (
               <li
@@ -141,7 +143,7 @@ export default async function MisPublicaciones({
                 // Ancla para que el link de los mails de vencimiento caiga
                 // sobre la publicación y no al principio de la lista.
                 id={`p-${p.id}`}
-                className="rounded-xl border border-borde bg-fondo-elevado p-3 flex gap-3 scroll-mt-4 target:border-acento"
+                className={`rounded-xl border ${vieja ? "border-alerta" : "border-borde"} bg-fondo-elevado p-3 flex gap-3 scroll-mt-4 target:border-acento`}
               >
                 <div className="relative size-20 shrink-0 rounded-lg overflow-hidden bg-fondo-sutil">
                   {foto ? (
@@ -203,6 +205,12 @@ export default async function MisPublicaciones({
                       </p>
                     )}
 
+                  {vieja && !caduca && (
+                    <p className="mt-1 text-sm font-medium text-alerta">
+                      {tx("Lleva más de 45 días publicada. ¿La seguís vendiendo? Renovala, o marcala como vendida.")}
+                    </p>
+                  )}
+
                   {p.situacion === "pausada" && (
                     <p className="mt-1 text-xs text-alerta">
                       {tx("La bajó la administración y ya no se muestra. Escribinos si te parece que fue un error.")}
@@ -213,9 +221,6 @@ export default async function MisPublicaciones({
                     {p.contactos === 0
                       ? tx("Nadie la consultó todavía")
                       : tx("{0} {1} por WhatsApp", p.contactos, p.contactos === 1 ? tx("consulta") : tx("consultas"))}
-                    {p.situacion === "activa" &&
-                      dias > 0 &&
-                      tx(" · vence en {0} {1}", dias, dias === 1 ? tx("día") : tx("días"))}
                     {caduca &&
                       p.situacion !== "vendida" &&
                       (dias === 0
@@ -224,6 +229,18 @@ export default async function MisPublicaciones({
                   </p>
 
                   <div className="mt-3 flex flex-wrap gap-2">
+                    {vieja && !caduca && (
+                      <form action={renovar}>
+                        <input type="hidden" name="id" value={p.id} />
+                        <button
+                          type="submit"
+                          className="rounded-lg bg-acento text-acento-texto px-3 py-1.5 text-sm font-medium hover:opacity-90"
+                        >
+                          {tx("Renovar")}
+                        </button>
+                      </form>
+                    )}
+
                     <Link href={`/p/${p.id}/editar`} className={BOTON}>
                       {tx("Editar")}
                     </Link>

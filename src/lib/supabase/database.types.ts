@@ -135,6 +135,8 @@ export type Database = {
           instagram_en: string | null;
           instagram_historia_id: string | null;
           instagram_post_id: string | null;
+          renovada_en: string | null;
+          en_instagram: boolean;
           instagram_url: string | null;
           vence_en: string;
           contactos: number;
@@ -173,6 +175,8 @@ export type Database = {
           instagram_en?: string | null;
           instagram_historia_id?: string | null;
           instagram_post_id?: string | null;
+          renovada_en?: string | null;
+          en_instagram?: boolean;
           instagram_url?: string | null;
           vence_en?: string;
           contactos?: number;
