@@ -37,6 +37,7 @@ export default async function FichaPage({ params, searchParams }: { params: Prom
           ))}
         </div>
       )}
+      {!p.puedo_desafiar && !p.propio && !p.bloqueado && <p className="text-sm">{td.rivales.soloEl}</p>}
       <Tarjeta>
         <TablaArmas armas={p.armas} t={t} />
       </Tarjeta>

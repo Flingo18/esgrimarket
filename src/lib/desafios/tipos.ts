@@ -75,6 +75,8 @@ export type Rival = {
   categoria: number;
   nivel: number;
   abierto: boolean;
+  /** Falso con los Masters si uno es de Mayores: se ven, pero desafían ellos. */
+  puede?: boolean;
   si_gano: number;
   si_pierdo: number;
 };
