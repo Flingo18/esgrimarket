@@ -21,7 +21,7 @@ export async function publicadas(): Promise<Fila[]> {
     .from("publicaciones")
     .select(
       "id, autor_id, titulo, categoria, tipo, armas_compatibles, es_electrica, empunadura, talle, " +
-        "nivel_proteccion, mano, marca, estado, moneda_base, monto, zonas, creado_en, " +
+        "nivel_proteccion, mano, marca, estado, moneda_base, monto, zonas, creado_en, instagram_en, " +
         "fotos!inner(path, orden)",
     )
     .eq("situacion", "activa")

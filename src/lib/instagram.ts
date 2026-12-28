@@ -1,14 +1,15 @@
-import { agrupar, claveGrupo, mostrarTalle, tallesDe, tituloBase, type Agrupable } from "./agrupar.ts";
+import { agrupar, mostrarTalle, tallesDe, tituloBase, type Agrupable } from "./agrupar.ts";
 import { formatearARS, formatearUSD } from "./dolar.ts";
 import { etiquetaZonas } from "./geo.ts";
 import { ARMAS, ESTADOS } from "./taxonomy.ts";
 
 /** Lo que hace falta de una publicación para armar su posteo. */
-export type ParaPostear = Agrupable & { monto: number; zonas: string[]; creado_en: string };
+export type ParaPostear = Agrupable & { monto: number; zonas: string[]; creado_en: string; instagram_en: string | null };
 
 export type Posteo = {
   id: string;
-  clave: string;
+  /** Todos los talles: se marcan juntos como posteados. */
+  ids: string[];
   titulo: string;
   /** Precio, estado, talles y zona. */
   datos: string;
@@ -86,23 +87,23 @@ export function cierreDe(p: ParaPostear): string {
 }
 
 /**
- * Los productos nuevos, del más viejo al más nuevo, uno por posteo.
+ * Los productos que todavía no salieron en Instagram, uno por posteo.
  *
  * Se agrupa igual que en la portada: ocho talles del mismo guante son un
- * posteo y no ocho. Un talle que se suma a algo ya publicado antes de `desde`
- * no es un producto nuevo, así que ese grupo no entra.
+ * posteo y no ocho. Si alguno del grupo ya salió, el grupo ya salió: sumar un
+ * talle no es un producto nuevo.
+ *
+ * Primero lo último que se publicó, así lo nuevo no hace cola atrás de lo viejo.
  */
-export function posteosNuevos(lista: ParaPostear[], desde: Date, ahora: Date): Posteo[] {
+export function posteosPendientes(lista: ParaPostear[], ahora: Date): Posteo[] {
   const cuando = (p: ParaPostear) => new Date(p.creado_en).getTime();
   return agrupar(lista)
+    .filter((grupo) => grupo.every((p) => !p.instagram_en && cuando(p) <= ahora.getTime() - ESPERA_MS))
     .map((grupo) => ({ grupo, primera: grupo.reduce((a, b) => (cuando(b) < cuando(a) ? b : a)) }))
-    .filter(({ grupo, primera }) =>
-      cuando(primera) >= desde.getTime() &&
-      grupo.every((p) => cuando(p) <= ahora.getTime() - ESPERA_MS))
-    .sort((a, b) => cuando(a.primera) - cuando(b.primera))
+    .sort((a, b) => cuando(b.primera) - cuando(a.primera))
     .map(({ grupo, primera }) => ({
       id: primera.id,
-      clave: claveGrupo(primera),
+      ids: grupo.map((p) => p.id),
       titulo: tituloLimpio(primera.titulo),
       datos: datosDe(grupo),
       cierre: cierreDe(primera),
