@@ -319,6 +319,8 @@ export const PT: Diccionario = {
     "Tu nombre, tu sala y tus zonas de entrega": "Seu nome, seu clube e suas zonas de entrega",
     ", si los cargás. Todo opcional.": ", se você informar. Tudo opcional.",
     "Tus publicaciones": "Seus anúncios",
+    "Lo que publicás también sale en el Instagram de Esgrimarket, con el título, el precio, la zona y la primera foto. Tu nombre y tu teléfono no. Una herramienta de IA escribe la frase que lo acompaña. Borrar la publicación no borra ese posteo: escribinos y lo sacamos.": "O que você publica também sai no Instagram do Esgrimarket, com o título, o preço, a região e a primeira foto. Seu nome e seu telefone não. Uma ferramenta de IA escreve a frase que o acompanha. Apagar o anúncio não apaga esse post: escreva para nós e nós o removemos.",
+    "Al publicar, el título, el precio y la primera foto también salen en el Instagram de Esgrimarket.": "Ao publicar, o título, o preço e a primeira foto também saem no Instagram do Esgrimarket.",
     ": título, descripción, características, precio y fotos. Eso es público, es el sentido de la app.": ": título, descrição, características, preço e fotos. Isso é público, é a razão de ser do app.",
     "Cuántas veces": "Quantas vezes",
     "alguien apretó el botón de WhatsApp en cada publicación tuya. Es un número, no guardamos quién fue.": "alguém apertou o botão do WhatsApp em cada anúncio seu. É um número, não guardamos quem foi.",
