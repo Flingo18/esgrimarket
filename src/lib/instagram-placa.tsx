@@ -101,7 +101,15 @@ export async function placa(id: string, formato: keyof typeof FORMATOS): Promise
           >
             {precioDe(grupo)}
           </div>
-          <div style={{ display: "flex", fontSize: 30 }}>{linkCorto(id).replace("https://", "")}</div>
+          {/* En la historia el link no se puede tocar: se pide por mensaje y n8n lo contesta. */}
+          {formato === "historia" ? (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", fontSize: 36, lineHeight: 1.2 }}>
+              <div style={{ display: "flex" }}>Responder INFO</div>
+              <div style={{ display: "flex" }}>para recibir el link</div>
+            </div>
+          ) : (
+            <div style={{ display: "flex", fontSize: 30 }}>{linkCorto(id).replace("https://", "")}</div>
+          )}
         </div>
       </div>
     ),
