@@ -288,7 +288,7 @@ describe("desafíos: privacidad y permisos", () => {
        from pg_proc where pronamespace = 'public'::regnamespace and (proname like 'd\\_%' or proname like '%desafio%'
          or proname like '%competidor%' or proname like 'ranking%')`,
     );
-    assert.deepEqual(rows.filter((r) => r.anon).map((r) => r.f).sort(), ["ranking_publico", "ranking_salas"]);
+    assert.deepEqual(rows.filter((r) => r.anon).map((r) => r.f).sort(), ["ranking_grupos", "ranking_publico", "ranking_salas"]);
     assert.deepEqual(rows.filter((r) => r.auth && (r.f.startsWith("d_") || r.f.includes("avisar"))), []);
   });
 
@@ -421,6 +421,33 @@ describe("desafíos: ranking de salas", () => {
     assert.deepEqual((await salas(db)).map((f) => f.nombre), ["Sur"]);
     await db.query("update public.salas set situacion = 'pendiente' where id = $1", [norte]);
     assert.deepEqual(await salas(db), []);
+  });
+
+  test("cada sala suma en su federación y en su país; sin federación, solo en el país", async () => {
+    const db = await crearBase();
+    const grupos = (por: string, arma: string | null = null, user: string | null = null) =>
+      como<{ id: string; puntos: number; ganados: number; salas: number; posicion: number; mia: boolean }[]>(
+        db, user, "select public.ranking_grupos($1,$2) as r", [por, arma]);
+    const [norte, sur, este, uru] = [await crearSala(db, "Norte"), await crearSala(db, "Sur"), await crearSala(db, "Este"), await crearSala(db, "Uru")];
+    await db.query("update public.salas set federacion = 'fecba' where id in ($1,$2)", [norte, sur]);
+    await db.query("update public.salas set pais = 'UY' where id = $1", [uru]);
+    const a = await persona(db, "Ana", 25, { sala: norte });
+    const b = await persona(db, "Bea", 25, { sala: sur });
+    const c = await persona(db, "Cora", 25, { sala: este });
+    const u = await persona(db, "Uma", 25, { sala: uru });
+    await asalto(db, a, b);
+    assert.deepEqual((await grupos("federacion")).map((f) => [f.id, f.puntos, f.ganados, f.salas]), [["fecba", 4, 1, 2]]);
+    await asalto(db, u, c);
+    assert.deepEqual((await grupos("pais", null, u.user)).map((f) => [f.id, f.puntos, f.salas, f.posicion, f.mia]), [
+      ["AR", 5, 3, 1, false],
+      ["UY", 3, 1, 2, true],
+    ]);
+    assert.deepEqual((await grupos("federacion")).map((f) => [f.id, f.puntos]), [["fecba", 4]]);
+    assert.deepEqual(await grupos("pais", "sable"), []);
+    assert.deepEqual(await grupos("otra"), []);
+    const sql = await readFile(join(import.meta.dirname, "..", "..", "supabase", "ranking-de-federaciones.sql"), "utf8");
+    await db.exec(sql);
+    assert.equal((await grupos("federacion"))[0].puntos, 4);
   });
 
   test("al instalarlo toma los desafíos ya aceptados, y correrlo dos veces no cambia nada", async () => {

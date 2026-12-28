@@ -75,6 +75,7 @@ export type Database = {
           situacion: string;
           propuesta_por: string | null;
           pais: string;
+          federacion: string | null;
           zona: string | null;
           nota: string | null;
           creado_en: string;
@@ -94,6 +95,7 @@ export type Database = {
           situacion?: string;
           propuesta_por?: string | null;
           pais?: string;
+          federacion?: string | null;
           zona?: string | null;
           nota?: string | null;
           creado_en?: string;

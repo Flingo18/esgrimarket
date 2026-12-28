@@ -6,6 +6,7 @@ import { useActionState, useState } from "react";
 
 import { actualizarSala, proponerSala } from "@/acciones/salas";
 import { ZONAS, ZONAS_AMBA, ZONAS_PROVINCIAS, type Punto } from "@/lib/geo";
+import { regionalesDe } from "@/lib/torneos";
 import { LISTA_PAISES, PAISES_SALAS, esPaisSala, nombrePais, type PaisSalaId } from "@/lib/paises";
 
 const CAMPO =
@@ -45,6 +46,7 @@ export type SalaEditable = {
   direccion: string | null;
   barrio: string | null;
   pais: string;
+  federacion: string | null;
   zona: string | null;
   telefono: string | null;
   instagram: string | null;
@@ -172,6 +174,17 @@ export function FormularioSala({
             <option value="">{tx("Sin especificar")}</option>
             {ZONAS.caba.barrios.map((b) => (
               <option key={b} value={b}>{b}</option>
+            ))}
+          </select>
+        </Campo>
+      )}
+
+      {!sugiriendo && regionalesDe(pais).length > 0 && (
+        <Campo etiqueta={tx("Federación regional")} ayuda={tx("Para el ranking de federaciones. Si no sabés, dejalo así.")}>
+          <select name="federacion" className={CAMPO} defaultValue={inicial?.federacion ?? ""}>
+            <option value="">{tx("No sé o no está afiliada")}</option>
+            {regionalesDe(pais).map((f) => (
+              <option key={f.id} value={f.id}>{f.nombre}</option>
             ))}
           </select>
         </Campo>

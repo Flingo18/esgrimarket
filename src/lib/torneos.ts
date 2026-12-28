@@ -1,4 +1,5 @@
 import { type Tx, txEs } from "./idioma/idioma";
+import { nombrePais } from "./paises";
 
 /**
  * Federaciones, en lista cerrada.
@@ -21,6 +22,21 @@ export const FEDERACIONES = {
 } as const;
 
 export type FederacionId = keyof typeof FEDERACIONES;
+
+/** Las federaciones regionales de cada país, para afiliar una sala. */
+const REGIONALES: Record<string, readonly FederacionId[]> = {
+  AR: ["fecba", "cordoba", "santafe", "mendoza", "fueguina"],
+};
+
+export const regionalesDe = (pais: string) =>
+  (REGIONALES[pais] ?? []).map((id) => ({ id, nombre: FEDERACIONES[id] }));
+
+/**
+ * La nacional es una por país. Sólo está escrito el nombre de la argentina: el
+ * de las demás se agrega cuando se confirme, no se inventa.
+ */
+export const nombreNacional = (pais: string, tx: Tx = txEs) =>
+  pais === "AR" ? FEDERACIONES.fae : tx("Federación nacional de {0}", tx(nombrePais(pais)));
 
 /** Nombre corto, para las insignias donde no entra el completo. */
 /**

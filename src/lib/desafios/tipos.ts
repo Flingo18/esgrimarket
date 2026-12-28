@@ -122,6 +122,18 @@ export type FilaRankingSalas = {
   mia: boolean;
 };
 
+/** Un país o una federación: la suma de los puntos de sus salas. */
+export type FilaRankingGrupos = {
+  /** El código del país o el id de la federación. */
+  id: string;
+  puntos: number;
+  ganados: number;
+  /** Cuántas de sus salas ya sumaron. */
+  salas: number;
+  posicion: number;
+  mia: boolean;
+};
+
 export type SalaLista = { id: string; nombre: string; barrio: string | null; direccion: string | null; pais: string; zona: string | null };
 
 /** Puntos para estar en cada nivel (índice 0 = nivel 1). Igual que `d_nivel` en la base. */

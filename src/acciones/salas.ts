@@ -8,8 +8,13 @@ import { crearClienteServidor } from "@/lib/supabase/server";
 import { ZONAS } from "@/lib/geo";
 import { diferencias } from "@/lib/correcciones";
 import { esPaisSala } from "@/lib/paises";
+import { regionalesDe } from "@/lib/torneos";
 
 export type EstadoSala = { error?: string; ok?: string };
+
+/** Sólo una de las regionales de ese país; cualquier otra cosa queda vacía. */
+const federacionDe = (pais: string, federacion: string | null) =>
+  regionalesDe(pais).find((f) => f.id === federacion)?.id ?? null;
 
 /** Las zonas son las provincias argentinas: afuera va la ciudad, en `barrio`. */
 function ubicacionDe(
@@ -62,6 +67,7 @@ export async function proponerSala(
     nombre,
     direccion: texto("direccion"),
     pais,
+    federacion: federacionDe(pais, texto("federacion")),
     ...ubicacion,
     telefono: texto("telefono"),
     instagram: texto("instagram"),
@@ -146,12 +152,14 @@ export async function actualizarSala(
   };
 
   if (esAdmin || esAutor) {
+    // Como el país, la federación no se corrige por votos.
+    const directo = { ...propuesto, pais, federacion: federacionDe(pais, texto("federacion")) };
     const { error } = await admin
       .from("salas")
       .update(
         esAdmin
-          ? { ...propuesto, pais, activa: datos.get("activa") === "si" }
-          : { ...propuesto, pais },
+          ? { ...directo, activa: datos.get("activa") === "si" }
+          : directo,
       )
       .eq("id", id);
 
