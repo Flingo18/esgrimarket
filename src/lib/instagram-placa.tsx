@@ -8,7 +8,7 @@ import { CARETA_EN_PIN, TRAZOS } from "@/components/logo";
 import { agrupar } from "@/lib/agrupar";
 import { paisDeZonas } from "@/lib/geo";
 import { urlFoto } from "@/lib/fotos";
-import { detalleDe, estadoDe, linkCorto, precioDe, tituloLimpio } from "@/lib/instagram";
+import { detalleDe, estadoDe, idiomaDe, linkCorto, precioDe, tituloLimpio } from "@/lib/instagram";
 import { publicadas } from "@/lib/instagram-servidor";
 
 /**
@@ -56,7 +56,7 @@ export async function placa(id: string, formato: keyof typeof FORMATOS): Promise
     .jpeg({ quality: 90 })
     .toBuffer();
 
-  const titulo = tituloLimpio(publicacion.titulo);
+  const titulo = tituloLimpio(publicacion.titulo, idiomaDe(publicacion));
   const detalle = [estadoDe(publicacion), detalleDe(grupo)].filter(Boolean).join(" · ");
 
   const imagen = new ImageResponse(

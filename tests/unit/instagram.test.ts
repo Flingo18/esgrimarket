@@ -61,3 +61,19 @@ test("encuentra el producto por su posteo o su historia", () => {
   assert.equal(productoDelPosteo(lista, "20")!.titulo, "Guante");
   assert.equal(productoDelPosteo(lista, "99"), null);
 });
+
+test("lo de Brasil sale en portugués y el resto en castellano", () => {
+  const br = { zonas: ["brasil"], titulo: "Careta — talle 8", armas_compatibles: ["sable"], estado: "usado_bueno" };
+  const lista = [pub("1", { ...br, talle: "6", mano: "diestro", monto: 1200 }), pub("2", { ...br, talle: "8", mano: "zurdo", monto: 1500 })];
+  const enPt = lista.map((p) => ({ ...p, instagram_post_id: "10" }));
+  const datos = productoDelPosteo(enPt, "10")!.datos;
+  assert.equal(datos, "US$ 1.200 a 1.500\nUsado — bom · Tamanhos 6 e 8 · Destro e canhoto\nEntrega no Brasil");
+  const [p] = posteosPendientes(lista, AHORA, "BR");
+  assert.equal(p.titulo, "Máscara");
+  assert.match(p.cierre, /^Veja o anúncio e fale com quem vende: esgrimarket\.com\.ar\/i\//);
+  assert.match(p.cierre, /#esgrima #fencing #sabre #equipamentodeesgrima #esgrimarket$/);
+
+  const [es] = posteosPendientes([pub("1", { armas_compatibles: ["sable"], mano: "diestro" })], AHORA);
+  assert.equal(es.datos, "US$ 13\nNuevo · Diestro\nEntrega en Ciudad de Buenos Aires");
+  assert.match(es.cierre, /^Ver la publicación y contactar a quien vende: .*\n\n#esgrima #fencing #sable #equipodeesgrima #esgrimarket$/);
+});
