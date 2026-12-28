@@ -132,6 +132,10 @@ export type Database = {
           url_contacto: string | null;
           aviso_por_vencer_en: string | null;
           aviso_vencida_en: string | null;
+          instagram_en: string | null;
+          instagram_historia_id: string | null;
+          instagram_post_id: string | null;
+          instagram_url: string | null;
           vence_en: string;
           contactos: number;
           creado_en: string;
@@ -166,6 +170,10 @@ export type Database = {
           url_contacto?: string | null;
           aviso_por_vencer_en?: string | null;
           aviso_vencida_en?: string | null;
+          instagram_en?: string | null;
+          instagram_historia_id?: string | null;
+          instagram_post_id?: string | null;
+          instagram_url?: string | null;
           vence_en?: string;
           contactos?: number;
           creado_en?: string;
