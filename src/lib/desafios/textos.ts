@@ -87,7 +87,7 @@ const desafios = {
     desafiar: "Desafiar",
     abierto: "Desafío abierto",
     noSePuede: "No se puede desafiar",
-    soloEl: "Por categoría no podés desafiar a esta persona, pero esta persona a vos sí.",
+    soloEl: "Por categoría no podés desafiar a esta persona, pero esta persona a vos sí. Si la conocés, pedile que te desafíe.",
     enviado: "Desafío enviado.",
   },
   perfilRival: {
