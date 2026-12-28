@@ -11,10 +11,10 @@
  * original en vez de inventar un número.
  */
 
-import { type Tx, txEs } from "./idioma/idioma";
+import { type Tx, txEs } from "./idioma/idioma.ts";
 
 
-import type { Moneda } from "./taxonomy";
+import type { Moneda } from "./taxonomy.ts";
 
 export type Cotizacion = {
   /** Precio de venta, que es el que paga quien compra dólares. */

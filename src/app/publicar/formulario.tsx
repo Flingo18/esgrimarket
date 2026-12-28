@@ -908,6 +908,12 @@ export function FormularioPublicar({
         </p>
       )}
 
+      {!editando && (
+        <p className="text-sm text-texto-suave">
+          {tx("Al publicar, el título, el precio y la primera foto también salen en el Instagram de Esgrimarket.")}
+        </p>
+      )}
+
       <button
         type="submit"
         disabled={enviando || subiendo || (!editando && fotos.length === 0)}
