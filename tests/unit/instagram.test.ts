@@ -15,9 +15,10 @@ const pub = (id: string, otros: Partial<ParaPostear> = {}): ParaPostear => ({
 test("los talles de un mismo producto son un solo posteo", () => {
   const p = posteosNuevos([pub("1", { talle: "8", monto: 23 }), pub("2", { talle: "6", monto: 18 })], DESDE, AHORA);
   assert.equal(p.length, 1);
-  assert.match(p[0].texto, /US\$ 18 a 23/);
-  assert.match(p[0].texto, /Nuevo · Talles 6 y 8/);
-  assert.match(p[0].texto, /#florete/);
+  assert.match(p[0].datos, /US\$ 18 a 23/);
+  assert.match(p[0].datos, /Nuevo · Talles 6 y 8/);
+  assert.match(p[0].cierre, /#florete/);
+  assert.match(p[0].cierre, /esgrimarket\.com\.ar\/i\//);
 });
 
 test("un talle nuevo de algo que ya estaba no se postea", () => {

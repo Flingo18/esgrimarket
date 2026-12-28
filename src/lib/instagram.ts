@@ -6,7 +6,20 @@ import { ARMAS, ESTADOS } from "./taxonomy.ts";
 /** Lo que hace falta de una publicación para armar su posteo. */
 export type ParaPostear = Agrupable & { monto: number; zonas: string[]; creado_en: string };
 
-export type Posteo = { id: string; clave: string; titulo: string; texto: string };
+export type Posteo = {
+  id: string;
+  clave: string;
+  titulo: string;
+  /** Precio, estado, talles y zona. */
+  datos: string;
+  /** El link y los hashtags. */
+  cierre: string;
+  link: string;
+};
+
+/** Los ocho primeros del id: alcanza para no repetirse y se puede tipear. */
+export const linkCorto = (id: string): string =>
+  `${process.env.NEXT_PUBLIC_SITE_URL ?? "https://esgrimarket.com.ar"}/i/${id.slice(0, 8)}`;
 
 /** Media hora para arrepentirse, corregir el precio o cambiar la foto. */
 export const ESPERA_MS = 30 * 60 * 1000;
@@ -47,24 +60,29 @@ export function detalleDe(grupo: ParaPostear[]): string {
 export const estadoDe = (p: ParaPostear): string => ESTADOS[p.estado as keyof typeof ESTADOS] ?? "";
 
 /**
- * El texto del posteo. Va sin voseo, para que sirva en cualquier país, y sin
- * la descripción: es texto libre y ahí suele haber teléfonos.
+ * Lo que va fijo en el posteo. La frase de arriba la escribe una IA en n8n;
+ * el precio, los talles y el link salen de acá para que no pueda equivocarlos.
+ *
+ * Va sin voseo, para que sirva en cualquier país, y sin la descripción: es
+ * texto libre y ahí suele haber teléfonos.
  */
-export function textoDe(grupo: ParaPostear[]): string {
+export function datosDe(grupo: ParaPostear[]): string {
   const p = grupo[0];
-  const armas = p.armas_compatibles.filter((a) => a in ARMAS);
   const zonas = etiquetaZonas(p.zonas);
   return [
-    tituloLimpio(p.titulo),
-    "",
     precioDe(grupo),
     [estadoDe(p), detalleDe(grupo)].filter(Boolean).join(" · "),
     zonas && `Entrega en ${zonas}`,
-    "",
-    "Para contactar a quien vende: esgrimarket.com.ar (link en la bio).",
-    "",
-    ["esgrima", "fencing", ...armas, "equipodeesgrima", "esgrimarket"].map((t) => `#${t}`).join(" "),
-  ].join("\n").replace(/\n{3,}/g, "\n\n");
+  ].filter(Boolean).join("\n");
+}
+
+export function cierreDe(p: ParaPostear): string {
+  const armas = p.armas_compatibles.filter((a) => a in ARMAS);
+  const etiquetas = ["esgrima", "fencing", ...armas, "equipodeesgrima", "esgrimarket"];
+  return [
+    `Ver la publicación y contactar a quien vende: ${linkCorto(p.id).replace("https://", "")}`,
+    etiquetas.map((t) => `#${t}`).join(" "),
+  ].join("\n\n");
 }
 
 /**
@@ -86,6 +104,8 @@ export function posteosNuevos(lista: ParaPostear[], desde: Date, ahora: Date): P
       id: primera.id,
       clave: claveGrupo(primera),
       titulo: tituloLimpio(primera.titulo),
-      texto: textoDe(grupo),
+      datos: datosDe(grupo),
+      cierre: cierreDe(primera),
+      link: linkCorto(primera.id),
     }));
 }

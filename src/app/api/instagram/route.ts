@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
   const sitio = process.env.NEXT_PUBLIC_SITE_URL ?? "https://esgrimarket.com.ar";
   const posteos = posteosNuevos(await publicadas(), desde, new Date());
   return Response.json(
-    { posteos: posteos.map((p) => ({ ...p, imagen: `${sitio}/p/${p.id}/instagram.jpg` })) },
+    { posteos: posteos.map((p) => ({ ...p, imagen: `${sitio}/p/${p.id}/instagram.jpg`, historia: `${sitio}/p/${p.id}/historia.jpg` })) },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

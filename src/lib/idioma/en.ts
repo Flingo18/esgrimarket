@@ -322,7 +322,7 @@ export const EN: Diccionario = {
     "Tu nombre, tu sala y tus zonas de entrega": "Your name, club and pick-up areas",
     ", si los cargás. Todo opcional.": ", if you enter them. All optional.",
     "Tus publicaciones": "Your listings",
-    "Lo que publicás también sale en el Instagram de Esgrimarket, con el título, el precio, la zona y la primera foto. Tu nombre y tu teléfono no. Borrar la publicación no borra ese posteo: escribinos y lo sacamos.": "What you list is also posted on Esgrimarket's Instagram, with the title, price, area and first photo. Not your name or phone number. Deleting the listing doesn't delete that post: write to us and we'll take it down.",
+    "Lo que publicás también sale en el Instagram de Esgrimarket, con el título, el precio, la zona y la primera foto. Tu nombre y tu teléfono no. Una herramienta de IA escribe la frase que lo acompaña. Borrar la publicación no borra ese posteo: escribinos y lo sacamos.": "What you list is also posted on Esgrimarket's Instagram, with the title, price, area and first photo. Not your name or phone number. An AI tool writes the line that goes with it. Deleting the listing doesn't delete that post: write to us and we'll take it down.",
     "Al publicar, el título, el precio y la primera foto también salen en el Instagram de Esgrimarket.": "When you publish, the title, price and first photo are also posted on Esgrimarket's Instagram.",
     ": título, descripción, características, precio y fotos. Eso es público, es el sentido de la app.": ": title, description, features, price and photos. That's public; it's the point of the app.",
     "Cuántas veces": "How many times",

@@ -52,7 +52,7 @@ export default async function PaginaPrivacidad() {
         </p>
         <p>
           <strong className="text-texto">{tx("Tus publicaciones")}</strong>{tx(": título, descripción, características, precio y fotos. Eso es público, es el sentido de la app.")}{" "}
-          {tx("Lo que publicás también sale en el Instagram de Esgrimarket, con el título, el precio, la zona y la primera foto. Tu nombre y tu teléfono no. Borrar la publicación no borra ese posteo: escribinos y lo sacamos.")}
+          {tx("Lo que publicás también sale en el Instagram de Esgrimarket, con el título, el precio, la zona y la primera foto. Tu nombre y tu teléfono no. Una herramienta de IA escribe la frase que lo acompaña. Borrar la publicación no borra ese posteo: escribinos y lo sacamos.")}
         </p>
         <p>
           <strong className="text-texto">{tx("Cuántas veces")}</strong> {tx("alguien apretó el botón de WhatsApp en cada publicación tuya. Es un número, no guardamos quién fue.")}
