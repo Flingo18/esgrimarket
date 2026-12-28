@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { posteosPendientes, precioDe, tituloLimpio, type ParaPostear } from "../../src/lib/instagram.ts";
+import { posteosPendientes, precioDe, productoDelPosteo, tituloLimpio, type ParaPostear } from "../../src/lib/instagram.ts";
 
 const AHORA = new Date("2027-01-10T12:00:00Z");
 const pub = (id: string, otros: Partial<ParaPostear> = {}): ParaPostear => ({
@@ -52,4 +52,12 @@ test("cada país tiene su cola", () => {
   assert.deepEqual(chile.map((p) => p.ids), [["2"]]);
   assert.match(chile[0].datos, /Entrega en Chile/);
   assert.deepEqual(posteosPendientes(lista, AHORA, "PE"), []);
+});
+
+test("encuentra el producto por su posteo o su historia", () => {
+  const ya = { instagram_post_id: "10", instagram_historia_id: "20" };
+  const lista = [pub("1", { ...ya, talle: "8", monto: 23 }), pub("2", { ...ya, talle: "6", monto: 18 }), pub("3", { titulo: "Careta" })];
+  assert.match(productoDelPosteo(lista, "10")!.datos, /US\$ 18 a 23[\s\S]*Talles 6 y 8/);
+  assert.equal(productoDelPosteo(lista, "20")!.titulo, "Guante");
+  assert.equal(productoDelPosteo(lista, "99"), null);
 });
