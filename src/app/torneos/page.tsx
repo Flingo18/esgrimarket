@@ -178,7 +178,7 @@ export default async function PaginaTorneos({ searchParams }: PageProps<"/torneo
                     aria-current={arma === a ? "true" : undefined}
                     className={`min-h-11 flex items-center rounded-full px-3.5 lg:px-3 font-bold ${
                       arma === a
-                        ? "bg-amarillo text-tinta"
+                        ? "bg-coral text-tinta"
                         : "bg-album-hondo text-white hover:bg-white hover:text-tinta"
                     }`}
                   >
@@ -230,7 +230,7 @@ export default async function PaginaTorneos({ searchParams }: PageProps<"/torneo
                 </select>
                 <button
                   type="submit"
-                  className="min-h-11 rounded-xl bg-white text-tinta font-extrabold hover:bg-amarillo"
+                  className="min-h-11 rounded-xl bg-white text-tinta font-extrabold hover:bg-coral"
                 >
                   {tx("Aplicar filtros")}
                 </button>
@@ -340,7 +340,7 @@ export default async function PaginaTorneos({ searchParams }: PageProps<"/torneo
               <span className="mt-1 block">
                 {tx("Lo puede cargar cualquiera. Se publica cuando lo aprueban.")}
               </span>
-              <span className="mt-3 block font-bold text-amarillo underline decoration-2 underline-offset-4">
+              <span className="mt-3 block font-bold text-coral underline decoration-2 underline-offset-4">
                 {tx("Agregar un torneo")}
               </span>
             </Link>

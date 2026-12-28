@@ -10,7 +10,7 @@ const TONO: Record<Estado, Tono> = {
   aceptado: "azul",
   informado: "azul",
   disputa: "rojo",
-  confirmado: "verde",
+  confirmado: "bien",
   rechazado: "gris",
   vencido: "gris",
   cancelado: "gris",

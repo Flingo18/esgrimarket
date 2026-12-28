@@ -158,7 +158,7 @@ export async function Hueco({ pieza, filtrado }: { pieza: Pieza; filtrado: boole
       <span className="mt-1 text-sm leading-snug">
         {filtrado ? tx("No hay con lo que elegiste") : tx("Nadie publicó todavía")}
       </span>
-      <span className="mt-3 font-bold text-amarillo leading-snug underline decoration-2 underline-offset-4">
+      <span className="mt-3 font-bold text-coral leading-snug underline decoration-2 underline-offset-4">
         {tx("¿Tenés para vender? Publicalo")}
       </span>
     </Link>

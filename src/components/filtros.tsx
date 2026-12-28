@@ -47,7 +47,7 @@ function Opciones({
             aria-current={elegida ? "true" : undefined}
             className={`min-h-11 flex items-center rounded-full px-3.5 lg:px-3 font-bold ${
               elegida
-                ? "bg-amarillo text-tinta"
+                ? "bg-coral text-tinta"
                 : "bg-album-hondo text-white hover:bg-white hover:text-tinta"
             }`}
           >
@@ -102,7 +102,7 @@ export async function Filtros({ valores }: { valores: Valores }) {
           />
           <button
             type="submit"
-            className="min-h-11 rounded-xl bg-white text-tinta font-extrabold px-4 hover:bg-amarillo"
+            className="min-h-11 rounded-xl bg-white text-tinta font-extrabold px-4 hover:bg-coral"
           >
             {tx("Buscar")}
           </button>
@@ -162,7 +162,7 @@ export async function Filtros({ valores }: { valores: Valores }) {
 
             <button
               type="submit"
-              className="min-h-11 rounded-xl bg-white text-tinta font-extrabold hover:bg-amarillo"
+              className="min-h-11 rounded-xl bg-white text-tinta font-extrabold hover:bg-coral"
             >
               {tx("Aplicar filtros")}
             </button>

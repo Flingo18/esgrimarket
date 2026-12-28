@@ -121,7 +121,7 @@ Podés dejar de recibir estos avisos desde tu cuenta en Esgrimarket.`;
     <p style="font-size:15px;color:#5b6672;margin:0">${esc(a.precio)}</p>
   </div>
   <p style="margin:0 0 24px">
-    <a href="${esc(a.url)}" style="background:#0b6bcb;color:#fff;text-decoration:none;padding:10px 20px;border-radius:8px;display:inline-block;font-weight:500">Ver la publicación</a>
+    <a href="${esc(a.url)}" style="background:#1f2a6b;color:#fff;text-decoration:none;padding:10px 20px;border-radius:8px;display:inline-block;font-weight:500">Ver la publicación</a>
   </p>
   <p style="font-size:13px;color:#5b6672;border-top:1px solid #e2e6ea;padding-top:16px;margin:0">
     Recibís esto porque guardaste una búsqueda en Esgrimarket. Podés borrarla
@@ -196,7 +196,7 @@ Recibís esto porque publicaste en Esgrimarket.`;
   const html = `<div style="font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#14181d">
   ${cuerpoHtml}
   <p style="margin:0 0 24px">
-    <a href="${esc(a.url)}" style="background:#0b6bcb;color:#fff;text-decoration:none;padding:10px 20px;border-radius:8px;display:inline-block;font-weight:500">${boton}</a>
+    <a href="${esc(a.url)}" style="background:#1f2a6b;color:#fff;text-decoration:none;padding:10px 20px;border-radius:8px;display:inline-block;font-weight:500">${boton}</a>
   </p>
   <p style="font-size:13px;color:#5b6672;border-top:1px solid #e2e6ea;padding-top:16px;margin:0">
     Recibís esto porque publicaste en Esgrimarket. Las publicaciones vencen a
@@ -250,7 +250,7 @@ Podés dejar de recibir estos avisos desde tu cuenta en Esgrimarket.`;
     ${a.cierre ? `<p style="font-size:14px;color:#b42318;margin:8px 0 0">Cierra la inscripción: ${esc(a.cierre)}</p>` : ""}
   </div>
   <p style="margin:0 0 20px">
-    <a href="${esc(a.url)}" style="background:#0b6bcb;color:#fff;text-decoration:none;padding:10px 20px;border-radius:8px;display:inline-block;font-weight:500">Ver el torneo</a>
+    <a href="${esc(a.url)}" style="background:#1f2a6b;color:#fff;text-decoration:none;padding:10px 20px;border-radius:8px;display:inline-block;font-weight:500">Ver el torneo</a>
   </p>
   <p style="font-size:13px;color:#5b6672;margin:0 0 16px">
     Las fechas las carga la comunidad, no las federaciones. Confirmala en la
@@ -270,7 +270,7 @@ export async function avisarDesafio(a: { para: string; texto: string; url: strin
   const html = `<div style="font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#14181d">
   <p style="font-size:15px;margin:0 0 20px">${esc(a.texto)}</p>
   <p style="margin:0 0 24px">
-    <a href="${esc(a.url)}" style="background:#0b6bcb;color:#fff;text-decoration:none;padding:10px 20px;border-radius:8px;display:inline-block;font-weight:500">Ver el desafío</a>
+    <a href="${esc(a.url)}" style="background:#1f2a6b;color:#fff;text-decoration:none;padding:10px 20px;border-radius:8px;display:inline-block;font-weight:500">Ver el desafío</a>
   </p>
   <p style="font-size:13px;color:#5b6672;border-top:1px solid #e2e6ea;padding-top:16px;margin:0">
     Recibís esto porque participás de los desafíos de Esgrimarket.

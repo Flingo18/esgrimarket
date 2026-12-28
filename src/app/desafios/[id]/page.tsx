@@ -125,7 +125,7 @@ export default async function DesafioPage({ params }: { params: Promise<{ id: st
               <div key={l.lado}>
                 <dt className="flex flex-wrap items-center gap-2 text-sm">
                   {l.nombre}
-                  {d.ganador === l.lado && <Chapa tono="verde">{td.detalle.gano}</Chapa>}
+                  {d.ganador === l.lado && <Chapa tono="bien">{td.detalle.gano}</Chapa>}
                 </dt>
                 <dd className="text-3xl font-semibold tabular-nums">{l.toques}</dd>
               </div>

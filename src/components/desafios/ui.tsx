@@ -24,7 +24,7 @@ export function Boton({ variante = "primario", className = "", ...props }: Compo
 /** Un enlace que cambia la lista. */
 export function estiloFiltro(activo: boolean) {
   return `inline-flex min-h-11 items-center rounded-full px-3.5 font-bold ${
-    activo ? "bg-amarillo text-tinta" : "bg-album-hondo text-white hover:bg-white hover:text-tinta"
+    activo ? "bg-coral text-tinta" : "bg-album-hondo text-white hover:bg-white hover:text-tinta"
   }`;
 }
 
@@ -94,7 +94,7 @@ export function Tarjeta({ titulo, acciones, children }: { titulo?: string; accio
 
 const TONOS = {
   gris: "bg-fondo-sutil text-texto-suave",
-  verde: "bg-precio/10 text-precio",
+  bien: "bg-precio/10 text-precio",
   rojo: "bg-alerta/10 text-alerta",
   azul: "bg-acento-suave text-texto",
 };
