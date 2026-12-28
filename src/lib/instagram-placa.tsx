@@ -6,6 +6,7 @@ import sharp from "sharp";
 
 import { CARETA_EN_PIN, TRAZOS } from "@/components/logo";
 import { agrupar } from "@/lib/agrupar";
+import { paisDeZonas } from "@/lib/geo";
 import { urlFoto } from "@/lib/fotos";
 import { detalleDe, estadoDe, linkCorto, precioDe, tituloLimpio } from "@/lib/instagram";
 import { publicadas } from "@/lib/instagram-servidor";
@@ -33,7 +34,9 @@ const TINTA = "#12183a";
  */
 export async function placa(id: string, formato: keyof typeof FORMATOS): Promise<Response> {
   const { width, height, arriba, abajo, foto: FOTO } = FORMATOS[formato];
-  const grupo = agrupar(await publicadas()).find((g) => g.some((p) => p.id === id));
+  const todas = await publicadas();
+  const pais = paisDeZonas(todas.find((p) => p.id === id)?.zonas ?? []);
+  const grupo = agrupar(todas.filter((p) => paisDeZonas(p.zonas) === pais)).find((g) => g.some((p) => p.id === id));
   const publicacion = grupo?.find((p) => p.id === id);
   if (!grupo || !publicacion) return new Response("No está publicado.", { status: 404 });
 
@@ -101,8 +104,9 @@ export async function placa(id: string, formato: keyof typeof FORMATOS): Promise
           >
             {precioDe(grupo)}
           </div>
-          {/* En la historia el link no se puede tocar: se pide por mensaje y n8n lo contesta. */}
-          {formato === "historia" ? (
+          {/* En la historia el link no se puede tocar: se pide por mensaje. Lo
+              contesta Zernio, que sólo está en la cuenta argentina. */}
+          {formato === "historia" && pais === "AR" ? (
             <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", fontSize: 36, lineHeight: 1.2 }}>
               <div style={{ display: "flex" }}>Responder INFO</div>
               <div style={{ display: "flex" }}>para recibir el link</div>

@@ -10,6 +10,7 @@ import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { formatearARS, formatearUSD } from "@/lib/dolar";
 
 import type { NuevaFila } from "@/lib/supabase/database.types";
+import { esZonaEntrega, paisDeZonas } from "@/lib/geo";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { PAIS_POR_DEFECTO, esPais, normalizarTelefono, type PaisId } from "@/lib/whatsapp";
 import {
@@ -84,9 +85,17 @@ function parsear(datos: FormData): { error: EstadoPublicacion } | { campos: Camp
     return { error: { error: "Poné un precio válido.", campo: "monto" } };
   }
 
-  const zonas = datos.getAll("zonas").map(String).filter(Boolean);
+  const zonas = datos.getAll("zonas").map(String).filter(esZonaEntrega);
   if (zonas.length === 0) {
     return { error: { error: "Marcá al menos una zona de entrega.", campo: "zonas" } };
+  }
+  const pais = paisDeZonas(zonas);
+  if (pais !== "AR" && zonas.length > 1) {
+    return { error: { error: "Elegí un solo país de entrega.", campo: "zonas" } };
+  }
+  // "Pesos" son los argentinos, y se convierten al blue: afuera confunden.
+  if (pais !== "AR" && moneda !== "USD") {
+    return { error: { error: "Fuera de Argentina el precio va en dólares.", campo: "moneda_base" } };
   }
 
   // El permiso real lo aplica el trigger de la base; acá sólo se valida que
@@ -137,7 +146,7 @@ function parsear(datos: FormData): { error: EstadoPublicacion } | { campos: Camp
       monto,
       unidades,
       zonas,
-      barrio: texto("barrio"),
+      barrio: texto("barrio")?.slice(0, 80) ?? null,
       lat_aprox: lat ? Number(lat) : null,
       lng_aprox: lng ? Number(lng) : null,
       sala_entrega_id: texto("sala_entrega_id"),

@@ -1,8 +1,10 @@
 import { traductor } from "@/lib/idioma/servidor";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { piezaDesdeURL } from "@/lib/agrupar";
+import { zonaDePais } from "@/lib/geo";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 import { FormularioPublicar } from "./formulario";
@@ -59,6 +61,10 @@ export default async function PaginaPublicar({ searchParams }: PageProps<"/publi
     usuario: user.id,
   });
 
+  // Sin zonas en el perfil, el país sale de la conexión: es sólo lo que viene
+  // elegido, se puede cambiar.
+  const zonaDeConexion = zonaDePais((await headers()).get("x-vercel-ip-country"));
+
   const limite = limiteCupo ?? 5;
   const usadas = activas ?? 0;
 
@@ -79,6 +85,7 @@ export default async function PaginaPublicar({ searchParams }: PageProps<"/publi
           puedeCargarStock={puedeStock ?? false}
           esAdmin={esAdmin ?? false}
           zonasDelPerfil={perfil?.zonas_entrega ?? []}
+          zonaDeConexion={zonaDeConexion}
         />
       </div>
     </div>

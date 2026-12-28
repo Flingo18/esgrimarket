@@ -11,7 +11,7 @@ import { hostsPermitidos } from "@/lib/contacto-externo";
 import { formatearARS, formatearUSD } from "@/lib/dolar";
 import { urlFoto } from "@/lib/fotos";
 import { normalizarMonto, tituloAutomatico } from "@/lib/publicar";
-import { RADIO_DISPLAY_M, ZONAS, difuminarUbicacion } from "@/lib/geo";
+import { RADIO_DISPLAY_M, ZONAS, difuminarUbicacion, paisDeZonas, type ZonaPais } from "@/lib/geo";
 import { CampoTelefono } from "@/components/campo-telefono";
 import { SelectorZonas } from "@/components/selector-zonas";
 import { crearClienteNavegador } from "@/lib/supabase/client";
@@ -157,6 +157,7 @@ export function FormularioPublicar({
   puedeCargarStock = false,
   esAdmin = false,
   zonasDelPerfil = [],
+  zonaDeConexion,
 }: {
   telefonoGuardado: string;
   salas: Sala[];
@@ -169,6 +170,8 @@ export function FormularioPublicar({
   esAdmin?: boolean;
   /** Zonas habituales del perfil: vienen marcadas de entrada. */
   zonasDelPerfil?: string[];
+  /** El país de la conexión, si no es Argentina y se puede publicar ahí. */
+  zonaDeConexion?: ZonaPais;
 }) {
   const tx = useTx();
   const editando = Boolean(inicial);
@@ -194,7 +197,7 @@ export function FormularioPublicar({
   const [talle, setTalle] = useState(inicial?.talle ?? "");
   const [mano, setMano] = useState(inicial?.mano ?? "");
   const [marca, setMarca] = useState(inicial?.marca ?? "");
-  const [moneda, setMoneda] = useState(inicial?.moneda_base ?? "USD");
+  const [monedaElegida, setMoneda] = useState(inicial?.moneda_base ?? "USD");
   const [precio, setPrecio] = useState(inicial ? String(inicial.monto).replace(".", ",") : "");
   const monto = normalizarMonto(precio);
 
@@ -204,8 +207,11 @@ export function FormularioPublicar({
   const automatico = tituloAutomatico({ categoria, tipo, armas, talle, mano, marca });
 
   const [zonas, setZonas] = useState<string[]>(
-    inicial?.zonas ?? (zonasDelPerfil.length > 0 ? zonasDelPerfil : []),
+    inicial?.zonas ?? (zonasDelPerfil.length > 0 ? zonasDelPerfil : zonaDeConexion ? [zonaDeConexion] : []),
   );
+  const pais = paisDeZonas(zonas);
+  // Los pesos son los argentinos: afuera sólo dólares.
+  const moneda = pais === "AR" ? monedaElegida : "USD";
   const [fotos, setFotos] = useState<string[]>(inicial?.fotos ?? []);
   const [subiendo, setSubiendo] = useState(false);
   const [errorFotos, setErrorFotos] = useState("");
@@ -582,7 +588,9 @@ export function FormularioPublicar({
         etiqueta={tx("Precio")}
         para="monto"
         ayuda={
-          monto
+          pais !== "AR"
+            ? tx("Fuera de Argentina el precio va en dólares.")
+            : monto
             ? tx("Se publica a {0}. También se muestra en {1}, al blue del día.", moneda === "USD" ? formatearUSD(Number(monto), tx.region) : formatearARS(Number(monto), tx.region), moneda === "USD" ? tx("pesos") : tx("dólares"))
             : tx("Se muestra en pesos y en dólares, al blue del día.")
         }
@@ -596,7 +604,7 @@ export function FormularioPublicar({
             value={moneda}
             onChange={(e) => setMoneda(e.target.value)}
           >
-            {Object.entries(MONEDAS).map(([id, l]) => (
+            {Object.entries(MONEDAS).filter(([id]) => pais === "AR" || id === "USD").map(([id, l]) => (
               <option key={id} value={id}>{tx(l)}</option>
             ))}
           </select>
@@ -649,6 +657,19 @@ export function FormularioPublicar({
         <SelectorZonas nombre="zonas" seleccionadas={zonas} alCambiar={setZonas} />
       </Campo>
 
+      {pais !== "AR" && (
+        <Campo etiqueta={tx("Ciudad")} para="ciudad">
+          <input
+            id="ciudad"
+            name="barrio"
+            required
+            maxLength={80}
+            defaultValue={inicial && paisDeZonas(inicial.zonas) === pais ? (inicial.barrio ?? "") : ""}
+            className={CAMPO}
+          />
+        </Campo>
+      )}
+
       {/*
         El teléfono es del perfil, no de la publicación: se pide una sola vez.
         Mostrar el campo lleno en cada publicación hacía pensar que había que
@@ -667,7 +688,7 @@ export function FormularioPublicar({
           error={errorDe("telefono")}
           ayuda={tx("Se guarda en tu perfil y se usa en todas tus publicaciones. No se muestra en la página: aparece detrás de un botón.")}
         >
-          <CampoTelefono requerido className={CAMPO} />
+          <CampoTelefono key={pais} paisInicial={pais} requerido className={CAMPO} />
         </Campo>
       )}
 
