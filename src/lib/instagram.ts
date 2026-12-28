@@ -4,7 +4,7 @@ import { etiquetaZonas, paisDeZonas, type PaisEntrega } from "./geo.ts";
 import { ARMAS, ESTADOS } from "./taxonomy.ts";
 
 /** Lo que hace falta de una publicación para armar su posteo. */
-export type ParaPostear = Agrupable & { monto: number; zonas: string[]; creado_en: string; instagram_en: string | null; en_instagram: boolean };
+export type ParaPostear = Agrupable & { monto: number; zonas: string[]; creado_en: string; instagram_en: string | null; en_instagram: boolean; instagram_post_id?: string | null; instagram_historia_id?: string | null };
 
 export type Posteo = {
   id: string;
@@ -112,4 +112,16 @@ export function posteosPendientes(lista: ParaPostear[], ahora: Date, pais: PaisE
       cierre: cierreDe(primera),
       link: linkCorto(primera.id),
     }));
+}
+
+/**
+ * El producto de un posteo o de una historia, para contestarle a quien pide
+ * INFO. `null` si ya no está publicado.
+ */
+export function productoDelPosteo(lista: ParaPostear[], posteo: string): Pick<Posteo, "titulo" | "datos" | "link"> | null {
+  const suya = (p: ParaPostear) => p.instagram_post_id === posteo || p.instagram_historia_id === posteo;
+  const primera = lista.find(suya);
+  if (!primera) return null;
+  const grupo = agrupar(lista.filter(suya)).flat();
+  return { titulo: tituloLimpio(primera.titulo), datos: datosDe(grupo), link: linkCorto(primera.id) };
 }
