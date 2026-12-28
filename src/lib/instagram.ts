@@ -122,6 +122,6 @@ export function productoDelPosteo(lista: ParaPostear[], posteo: string): Pick<Po
   const suya = (p: ParaPostear) => p.instagram_post_id === posteo || p.instagram_historia_id === posteo;
   const primera = lista.find(suya);
   if (!primera) return null;
-  const grupo = lista.filter(suya);
+  const grupo = agrupar(lista.filter(suya)).flat();
   return { titulo: tituloLimpio(primera.titulo), datos: datosDe(grupo), link: linkCorto(primera.id) };
 }
