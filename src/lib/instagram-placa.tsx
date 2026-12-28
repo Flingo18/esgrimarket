@@ -56,7 +56,8 @@ export async function placa(id: string, formato: keyof typeof FORMATOS): Promise
     .jpeg({ quality: 90 })
     .toBuffer();
 
-  const titulo = tituloLimpio(publicacion.titulo, idiomaDe(publicacion));
+  const tx = idiomaDe(publicacion);
+  const titulo = tituloLimpio(publicacion.titulo, tx);
   const detalle = [estadoDe(publicacion), detalleDe(grupo)].filter(Boolean).join(" · ");
 
   const imagen = new ImageResponse(
@@ -104,12 +105,12 @@ export async function placa(id: string, formato: keyof typeof FORMATOS): Promise
           >
             {precioDe(grupo)}
           </div>
-          {/* En la historia el link no se puede tocar: se pide por mensaje. Lo
-              contesta Zernio, que sólo está en la cuenta argentina. */}
-          {formato === "historia" && pais === "AR" ? (
+          {/* En la historia el link no se puede tocar: se pide por mensaje y
+              n8n lo contesta desde la cuenta de ese país. */}
+          {formato === "historia" ? (
             <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", fontSize: 36, lineHeight: 1.2 }}>
-              <div style={{ display: "flex" }}>Responder INFO</div>
-              <div style={{ display: "flex" }}>para recibir el link</div>
+              <div style={{ display: "flex" }}>{tx("Responder INFO")}</div>
+              <div style={{ display: "flex" }}>{tx("para recibir el link")}</div>
             </div>
           ) : (
             <div style={{ display: "flex", fontSize: 30 }}>{linkCorto(id).replace("https://", "")}</div>
